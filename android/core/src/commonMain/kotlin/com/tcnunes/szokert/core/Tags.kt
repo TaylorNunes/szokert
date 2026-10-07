@@ -73,9 +73,10 @@ private val GRAMMAR_TAGS = CASES.map { it.tag }.toSet() + setOf(
     "formal", "informal", "canonical",
 )
 
-private fun List<String>.has(vararg want: String) = want.all { it in this }
+internal fun List<String>.has(vararg want: String) = want.all { it in this }
 
-private fun personIndex(tags: List<String>): Int {
+/** 0–5 for I, you, he/she, we, you all, they; -1 when the tags name no person and number. */
+internal fun personIndex(tags: List<String>): Int {
     val p = when {
         tags.has("first-person") -> 0
         tags.has("second-person") -> 1

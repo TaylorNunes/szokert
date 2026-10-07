@@ -127,6 +127,7 @@ class GoldenParityTest {
             for (a in r.analyses) add(buildJsonObject {
                 put("form", a.form)
                 putJsonArray("parts") { a.parts.forEach { p -> add(buildJsonArray { add(p.label); add(p.hint) }) } }
+                put("english", a.english)
             })
         }
     }

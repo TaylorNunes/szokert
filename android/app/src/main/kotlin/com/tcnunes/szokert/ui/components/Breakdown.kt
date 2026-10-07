@@ -14,6 +14,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,8 +22,9 @@ import com.tcnunes.szokert.core.Analysis
 import com.tcnunes.szokert.ui.theme.Szokert
 
 /**
- * How a searched form is built: "házat = ház + accusative" (Breakdown.svelte). [compact]: one line
- * of labels for the results list; otherwise every analysis with its hints, for the word page.
+ * How a searched form is built and what it means: "házat = ház + accusative “the house (object)”"
+ * (Breakdown.svelte). [compact]: one line of labels for the results list; otherwise every analysis
+ * with its hints, for the word page.
  */
 @Composable
 fun Breakdown(analyses: List<Analysis>, headword: String, searched: String, guessed: Boolean, compact: Boolean) {
@@ -40,6 +42,7 @@ fun Breakdown(analyses: List<Analysis>, headword: String, searched: String, gues
                     append(p.label)
                     if (!compact && p.hint != null) withStyle(SpanStyle(color = c.muted, fontSize = 13.sp)) { append(" (${p.hint})") }
                 }
+                a.english?.let { withStyle(SpanStyle(color = c.text, localeList = LocaleList("en"))) { append("  “$it”") } }
                 if (compact && analyses.size > 1) withStyle(SpanStyle(color = c.faint, fontSize = 13.sp)) { append("  +${analyses.size - 1} more") }
                 if (guessed) withStyle(SpanStyle(color = c.secondary, fontSize = 13.sp)) { append("  · guess") }
             }

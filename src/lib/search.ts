@@ -2,6 +2,7 @@ import { getLemma, getTags, lookupEnglish, lookupFolded, lookupPrefix } from './
 import { deinflect, normalizeEnglish } from './english';
 import { fold, hasAccents } from './fold';
 import { frequencyBonus } from './frequency';
+import { renderEnglish } from './render';
 import { candidates, type Step } from './stemmer';
 import { describe, isBaseForm, type Part } from './tags';
 import type { FormRow, HeadRow, Lemma } from './types';
@@ -10,6 +11,8 @@ export interface Analysis {
   /** The form as found in the dictionary. */
   form: string;
   parts: Part[];
+  /** What the form means in English, e.g. "I saw you"; absent when it can't be worked out. */
+  english?: string;
 }
 
 export interface Result {
@@ -116,7 +119,8 @@ export async function search(raw: string): Promise<SearchResponse> {
         const key = form + '|' + parts.map((p) => p.label).join('+');
         if (seen.has(key)) continue;
         seen.add(key);
-        analyses.push({ form, parts });
+        const english = renderEnglish(lemma, tags, form, steps);
+        analyses.push(english ? { form, parts, english } : { form, parts });
       }
       let score = 0;
       if (g.exact) score += 100;

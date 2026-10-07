@@ -9,6 +9,8 @@ data class Analysis(
     /** The form as found in the dictionary. */
     val form: String,
     val parts: List<Part>,
+    /** What the form means in English, e.g. "I saw you"; null when it can't be worked out. */
+    val english: String? = null,
 )
 
 data class Result(
@@ -137,7 +139,7 @@ suspend fun DictionarySource.search(raw: String): SearchResponse {
             if (parts.isEmpty() && form == lemma.w) continue
             val key = form + "|" + parts.joinToString("+") { it.label }
             if (!seen.add(key)) continue
-            analyses.add(Analysis(form, parts))
+            analyses.add(Analysis(form, parts, renderEnglish(lemma, tags, form, hit.steps)))
         }
         var score = 0.0
         if (g.exact) score += 100

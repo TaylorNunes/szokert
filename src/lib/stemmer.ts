@@ -11,6 +11,8 @@ export interface Step {
   piece: string;
   part: Part;
   prefix?: boolean;
+  /** The case (inessive, accusative…) when the piece is a case ending. */
+  tag?: string;
 }
 
 export interface Candidate {
@@ -21,6 +23,7 @@ export interface Candidate {
 
 type Rule = [endings: string[], part: Part];
 
+/** Labelled with the case's tag name, which is also the step's tag. */
 const CASE_RULES: Rule[] = [
   [['ban', 'ben'], { label: 'inessive', hint: 'in' }],
   [['ba', 'be'], { label: 'illative', hint: 'into' }],
@@ -99,7 +102,7 @@ function* stripSuffixes(word: string, depth: number): Generator<Candidate> {
   for (const rule of RULES) {
     for (const ending of rule[0]) {
       for (const stem of stemsFor(word, ending, rule)) {
-        const step: Step = { piece: ending, part: rule[1] };
+        const step: Step = CASE_RULES.includes(rule) ? { piece: ending, part: rule[1], tag: rule[1].label } : { piece: ending, part: rule[1] };
         yield { stem, steps: [step] };
         for (const inner of stripSuffixes(stem, depth + 1)) {
           yield { stem: inner.stem, steps: [...inner.steps, step] };

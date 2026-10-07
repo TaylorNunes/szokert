@@ -28,7 +28,7 @@ const result = (r: Result) => ({
   exact: r.exact,
   guessed: r.guessed,
   sense: r.sense ?? null,
-  analyses: r.analyses.map((a) => ({ form: a.form, parts: a.parts.map((p) => [p.label, p.hint ?? null]) })),
+  analyses: r.analyses.map((a) => ({ form: a.form, parts: a.parts.map((p) => [p.label, p.hint ?? null]), english: a.english ?? null })),
 });
 
 it('writes golden results', async () => {

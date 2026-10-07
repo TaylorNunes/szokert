@@ -45,11 +45,11 @@ class CoreCasesTest {
                 val o = cand.jsonObject
                 o.getValue("stem").str to o.getValue("steps").jsonArray.map { s ->
                     val a = s.jsonArray
-                    listOf(a[0].str, a[1].str, a[2].strOrNull, a[3].jsonPrimitive.boolean.toString())
+                    listOf(a[0].str, a[1].str, a[2].strOrNull, a[3].jsonPrimitive.boolean.toString(), a[4].strOrNull)
                 }
             }
             val actual = candidates(input).take(80).map { cand ->
-                cand.stem to cand.steps.map { listOf(it.piece, it.part.label, it.part.hint, it.prefix.toString()) }
+                cand.stem to cand.steps.map { listOf(it.piece, it.part.label, it.part.hint, it.prefix.toString(), it.tag) }
             }
             assertEquals(expected, actual, input)
         }
@@ -124,6 +124,62 @@ class CoreCasesTest {
             val actual = rankPartial(c.getValue("query").str, rows(c.getValue("starts")), rows(c.getValue("ends")), exclude)
                 .map { Triple(it.lemmaId, it.start, it.end) }
             assertEquals(expected, actual, c.getValue("query").str)
+        }
+    }
+
+    @Test
+    fun englishInflection() {
+        for (c in group("inflectVerbs")) {
+            val v = c.getValue("input").str
+            val expected = c.getValue("output").jsonArray.map { it.strOrNull }
+            assertEquals(expected, listOf(thirdPerson(v), past(v), pastParticiple(v), ing(v)), v)
+        }
+        for (c in group("plural")) assertEquals(c.getValue("output").str, plural(c.getValue("input").str))
+        for (c in group("compare")) {
+            val a = c.getValue("input").str
+            assertEquals(c.getValue("output").jsonArray.map { it.str }, listOf(comparative(a), superlative(a)), a)
+        }
+        for (c in group("article")) assertEquals(c.getValue("output").str, article(c.getValue("input").str))
+    }
+
+    @Test
+    fun glossHeads() {
+        for (c in group("glossHead")) {
+            val gloss = c.getValue("gloss").str
+            assertEquals(c.getValue("output").strOrNull, glossHead(gloss, c.getValue("kind").str), gloss)
+        }
+    }
+
+    @Test
+    fun renderEveryTagSet() {
+        val tagSets = group("describe").map { d -> d.getValue("tags").str.let { if (it.isEmpty()) emptyList() else it.split(' ') } }
+        for (c in group("render")) {
+            val lemma = DictionaryJson.decodeFromJsonElement(Lemma.serializer(), c.getValue("lemma"))
+            val outputs = c.getValue("outputs").jsonArray
+            tagSets.forEachIndexed { i, tags ->
+                assertEquals(outputs[i].strOrNull, renderEnglish(lemma, tags, lemma.w), "${lemma.w} $tags")
+            }
+        }
+    }
+
+    @Test
+    fun renderWithSteps() {
+        val lemmas = group("render").map { DictionaryJson.decodeFromJsonElement(Lemma.serializer(), it.getValue("lemma")) }
+        for (c in group("renderSteps")) {
+            val tags = c.getValue("tags").str.let { if (it.isEmpty()) emptyList() else it.split(' ') }
+            val steps = c.getValue("steps").jsonArray.map { e ->
+                val o = e.jsonObject
+                val part = o.getValue("part").jsonObject
+                Step(
+                    piece = o.getValue("piece").str,
+                    part = Part(part.getValue("label").str, part["hint"]?.strOrNull),
+                    prefix = o["prefix"]?.jsonPrimitive?.boolean ?: false,
+                    tag = o["tag"]?.strOrNull,
+                )
+            }
+            val form = c.getValue("form").str
+            val lemma = lemmas[c.getValue("lemma").jsonPrimitive.int]
+            assertEquals(c.getValue("output").strOrNull, renderEnglish(lemma, tags, form, steps), form)
         }
     }
 

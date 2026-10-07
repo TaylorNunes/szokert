@@ -2,6 +2,7 @@
  * English query handling for English → Hungarian lookup. The index (built by
  * build_english_index in scripts/build_data.py) holds gloss terms like "house" or
  * "see", so queries are normalised the same way and inflected words reduced to them.
+ * (inflect.ts goes the other way, for the English shown next to a breakdown.)
  */
 
 /** Lowercase, trim, collapse spaces and drop a leading "to"/article: "To See" → "see". */

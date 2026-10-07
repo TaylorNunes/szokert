@@ -31,6 +31,7 @@
           <span class="plus">+</span>
           <span class="part" title={p.hint}>{p.label}{#if p.hint && !compact}<small>({p.hint})</small>{/if}</span>
         {/each}
+        {#if a.english}<span class="en" lang="en">“{a.english}”</span>{/if}
         {#if compact && analyses.length > 1}<span class="more">+{analyses.length - 1} more</span>{/if}
         {#if guessed}<span class="guessed" title="Worked out by removing suffixes">guess</span>{/if}
       </li>
@@ -80,6 +81,10 @@
     color: var(--muted);
     font-size: 0.85em;
     margin-left: 0.3em;
+  }
+  .en {
+    color: var(--text);
+    margin-left: 4px;
   }
   .more {
     color: var(--faint);

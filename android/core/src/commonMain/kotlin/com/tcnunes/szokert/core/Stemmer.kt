@@ -11,6 +11,8 @@ data class Step(
     val piece: String,
     val part: Part,
     val prefix: Boolean = false,
+    /** The case (inessive, accusative…) when the piece is a case ending. */
+    val tag: String? = null,
 )
 
 data class Candidate(
@@ -23,6 +25,7 @@ private class Rule(val endings: List<String>, val part: Part)
 
 private fun rule(endings: List<String>, label: String, hint: String) = Rule(endings, Part(label, hint))
 
+/** Labelled with the case's tag name, which is also the step's tag. */
 private val CASE_RULES = listOf(
     rule(listOf("ban", "ben"), "inessive", "in"),
     rule(listOf("ba", "be"), "illative", "into"),
@@ -105,7 +108,7 @@ private fun stripSuffixes(word: String, depth: Int): Sequence<Candidate> = seque
     for (rule in RULES) {
         for (ending in rule.endings) {
             for (stem in stemsFor(word, ending, rule)) {
-                val step = Step(ending, rule.part)
+                val step = Step(ending, rule.part, tag = if (rule in CASE_RULES) rule.part.label else null)
                 yield(Candidate(stem, listOf(step)))
                 for (inner in stripSuffixes(stem, depth + 1)) {
                     yield(Candidate(inner.stem, inner.steps + step))

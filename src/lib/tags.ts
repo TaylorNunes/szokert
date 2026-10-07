@@ -71,11 +71,12 @@ const GRAMMAR_TAGS = new Set([
   'formal', 'informal', 'canonical',
 ]);
 
-function has(tags: string[], ...want: string[]): boolean {
+export function has(tags: string[], ...want: string[]): boolean {
   return want.every((t) => tags.includes(t));
 }
 
-function personIndex(tags: string[]): number {
+/** 0–5 for I, you, he/she, we, you all, they; -1 when the tags name no person and number. */
+export function personIndex(tags: string[]): number {
   const p = has(tags, 'first-person') ? 0 : has(tags, 'second-person') ? 1 : has(tags, 'third-person') ? 2 : -1;
   if (p < 0) return -1;
   if (has(tags, 'plural')) return p + 3;
