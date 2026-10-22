@@ -74,6 +74,9 @@ class GoldenParityTest {
                                 put("lang", s.lang.name.lowercase())
                                 put("term", s.term)
                                 putJsonArray("results") { s.results.forEach { add(resultJson(it)) } }
+                                putJsonArray("definitions") {
+                                    s.definitions.forEach { d -> add(buildJsonArray { add(d.lemmaId); add(d.sense) }) }
+                                }
                             })
                         }
                         putJsonArray("partial") {

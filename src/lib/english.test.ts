@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { deinflect, normalizeEnglish } from './english';
+import wordKeyCases from '../../scripts/fixtures/word_key_cases.json';
+import { deinflect, normalizeEnglish, textWordKeys, wordKey } from './english';
+
+describe('textWordKeys', () => {
+  it.each(wordKeyCases as [string, string[]][])('%s → %j, like the Python build', (text, expected) => {
+    expect(textWordKeys(text)).toEqual(expected);
+  });
+
+  it('drops stop words and reduces plurals', () => {
+    expect(wordKey('the')).toBe('');
+    expect(wordKey('boxes')).toBe('box');
+    expect(wordKey('glass')).toBe('glass');
+  });
+});
 
 describe('normalizeEnglish', () => {
   it.each([

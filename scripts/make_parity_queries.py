@@ -34,6 +34,8 @@ FIXED = [
     # multi-word and awkward input
     'Látom a házat', 'jó reggelt', 'köszönöm szépen', '?ház!', '  ház  ', '-ság', 'HÁZ', 'Ház', 'ház.',
     '„alma"', 'x', 'qwrtz', 'zzz', '123', 'é-é', 'ház ház',
+    # several English words found in one definition
+    'young horse', 'small dog', 'cut wood', 'dog', 'the', 'horses young', 'kutya',
 ]
 
 

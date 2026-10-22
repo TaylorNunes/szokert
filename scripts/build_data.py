@@ -728,9 +728,11 @@ def build(args) -> None:
     report_missing_glossary(lemmas)
     english = build_english_index(lemmas, freq)
     print(f'  {len(english)} English terms')
+    words = build_word_index(lemmas)
+    print(f'  {len(words)} English words in definitions')
 
     starts, ends = headword_indexes(lemmas)
-    write_output(out_root, lemmas, form_entries, tag_list, english, (starts, ends), args)
+    write_output(out_root, lemmas, form_entries, tag_list, english, words, (starts, ends), args)
 
 
 
@@ -762,6 +764,58 @@ def build_english_index(lemmas: list[dict], freq: dict[int, float]) -> dict[str,
         rows = sorted(by_lemma.items(), key=lambda kv: (kv[1][0], kv[0]))
         index[key] = [[lid, si, position] for lid, (_, si, position) in rows[:MAX_LEMMAS_PER_TERM]]
     return index
+
+
+STOP_WORDS = {'a', 'an', 'the', 'of', 'to', 'or', 'and', 'in', 'on', 'for', 'with', 'by', 'as', 'at',
+              'from', 'that', 'which', 'who', 'is', 'be'}
+GLOSS_WORD_RE = re.compile(r"[a-z]+(?:'[a-z]+)*")
+
+
+def word_key(word: str) -> str:
+    """Index key of one lowercase English word: plurals and possessives reduced, '' for stop words.
+
+    'dogs' → 'dog', 'boxes' → 'box', 'cities' → 'city', 'the' → ''. Must match wordKey in
+    src/lib/english.ts and English.kt; scripts/fixtures/word_key_cases.json checks all three.
+    """
+    w = word[:-2] if word.endswith("'s") else word
+    if w in STOP_WORDS:
+        return ''
+    if len(w) > 4 and w.endswith('ies'):
+        return w[:-3] + 'y'
+    if w.endswith('sses'):
+        return w[:-2]
+    if len(w) > 3 and w.endswith('es') and (w[-3] in 'xz' or w[-4:-2] in ('ch', 'sh')):
+        return w[:-2]
+    if len(w) > 3 and w.endswith('s') and not w.endswith(('ss', 'us', 'is')):
+        return w[:-1]
+    return w
+
+
+def text_word_keys(text: str) -> list[str]:
+    """Distinct word keys of a gloss or query, in order. Must match textWordKeys in english.ts."""
+    keys = []
+    for word in GLOSS_WORD_RE.findall(fold(text).replace('’', "'")):
+        k = word_key(word)
+        if k and k not in keys:
+            keys.append(k)
+    return keys
+
+
+def build_word_index(lemmas: list[dict]) -> dict[str, list[list[int]]]:
+    """Word key → [[lemmaId, senseIndex], …] for every sense whose gloss contains the word.
+
+    Rows are ordered by frequency rank (unranked last), then sense, then lemma id, so the first
+    row of a lemma is its best-matching sense and search can keep the order as it is.
+    """
+    index: dict[str, list[tuple]] = defaultdict(list)
+    for lid, l in enumerate(lemmas):
+        if l['pos'] == 'character':
+            continue
+        order = l.get('fr') or math.inf
+        for si, sense in enumerate(l['s']):
+            for key in text_word_keys(sense['g']):
+                index[key].append((order, si, lid))
+    return {key: [[lid, si] for _, si, lid in sorted(rows)] for key, rows in index.items()}
 
 
 HEAD_SKIP_POS = {'character', 'punct', 'symbol'}
@@ -883,7 +937,7 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english, starts, meta: dict) -> None:
+def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english, words, starts, meta: dict) -> None:
     """The same data as the JSON shards, as one SQLite database for the Android app.
 
     Rows keep the order the web app sees them in (the ord columns), since search ranking depends
@@ -908,6 +962,8 @@ def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english,
         CREATE TABLE en(term TEXT NOT NULL, ord INTEGER NOT NULL, lemma_id INTEGER NOT NULL,
                         sense INTEGER NOT NULL, position INTEGER NOT NULL,
                         PRIMARY KEY(term, ord)) WITHOUT ROWID;
+        CREATE TABLE words(word TEXT NOT NULL, ord INTEGER NOT NULL, lemma_id INTEGER NOT NULL,
+                           sense INTEGER NOT NULL, PRIMARY KEY(word, ord)) WITHOUT ROWID;
         CREATE TABLE heads(key TEXT NOT NULL, lemma_id INTEGER NOT NULL, rkey TEXT NOT NULL,
                            word TEXT NOT NULL, pos TEXT NOT NULL, rank INTEGER NOT NULL,
                            gloss TEXT NOT NULL, PRIMARY KEY(key, lemma_id)) WITHOUT ROWID;
@@ -927,6 +983,8 @@ def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english,
                    ((key, i, form, lid, t) for key, rows in folded.items() for i, (form, lid, t) in enumerate(rows)))
     db.executemany('INSERT INTO en VALUES (?, ?, ?, ?, ?)',
                    ((term, i, lid, si, pos) for term, rows in english.items() for i, (lid, si, pos) in enumerate(rows)))
+    db.executemany('INSERT INTO words VALUES (?, ?, ?, ?)',
+                   ((word, i, lid, si) for word, rows in words.items() for i, (lid, si) in enumerate(rows)))
     db.executemany('INSERT INTO heads VALUES (?, ?, ?, ?, ?, ?, ?)',
                    ((key, lid, key[::-1], w, pos, rank, gloss)
                     for key, rows in starts.items() for w, lid, pos, rank, gloss in rows))
@@ -950,7 +1008,7 @@ def compress_database(raw: Path, schema: int, version: str) -> dict:
             'sha256': sha256_file(out), **raw_info}
 
 
-def write_output(out_root: Path, lemmas, form_entries, tag_list, english, heads, args) -> None:
+def write_output(out_root: Path, lemmas, form_entries, tag_list, english, words, heads, args) -> None:
     print('Writing shards…')
     staging = out_root / '_staging'
     if staging.exists():
@@ -970,6 +1028,7 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, heads,
             folded[fold(form)].append([form, lid, t])
     form_keys = write_sharded(staging / 'forms', folded, dump)
     en_keys = write_sharded(staging / 'en', english, dump)
+    word_keys = write_sharded(staging / 'words', words, dump)
     start_keys = write_sharded(staging / 'starts', heads[0], dump)
     end_keys = write_sharded(staging / 'ends', heads[1], dump)
 
@@ -997,7 +1056,7 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, heads,
     print('Writing the SQLite database…')
     built = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     raw_db = out_root / version / 'szokert.db'
-    write_sqlite(raw_db, lemmas, folded, tag_list, english, heads[0],
+    write_sqlite(raw_db, lemmas, folded, tag_list, english, words, heads[0],
                  {'version': version, 'built': built, 'lemmaCount': len(lemmas), 'formCount': len(form_entries)})
     database = compress_database(raw_db, DB_SCHEMA, version)
 
@@ -1015,6 +1074,8 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, heads,
         'formShards': form_keys,
         'englishTermCount': len(english),
         'enShards': en_keys,
+        'wordCount': len(words),
+        'wordShards': word_keys,
         'startShards': start_keys,
         'endShards': end_keys,
         'bytes': total,
@@ -1029,7 +1090,7 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, heads,
 
     print(f'  version {version}: {len(files)} files, {total / 1e6:.1f} MB total, '
           f'largest {largest.relative_to(out_root)} {largest.stat().st_size / 1e3:.0f} KB')
-    for name in ('forms', 'en', 'starts', 'ends', 'lemmas'):
+    for name in ('forms', 'en', 'words', 'starts', 'ends', 'lemmas'):
         size = sum(p.stat().st_size for p in (out_root / version / name).glob('*.json'))
         print(f'    {name}/: {size / 1e6:.1f} MB')
     if largest.stat().st_size > MAX_FILE_BYTES:

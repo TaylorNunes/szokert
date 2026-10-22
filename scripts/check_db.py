@@ -83,6 +83,13 @@ def compare(db: sqlite3.Connection, root: Path, manifest: dict, schema: int) -> 
         expect(f'en[{term}]', got, rows)
     expect('en row count', db.execute('SELECT count(*) FROM en').fetchone()[0], count)
 
+    count = 0
+    for word, rows in shards(root / 'words'):
+        count += len(rows)
+        got = [list(r) for r in db.execute('SELECT lemma_id, sense FROM words WHERE word = ? ORDER BY ord', (word,))]
+        expect(f'words[{word}]', got, rows)
+    expect('words row count', db.execute('SELECT count(*) FROM words').fetchone()[0], count)
+
     head_sql = 'SELECT word, lemma_id, pos, rank, gloss FROM heads WHERE {} = ? ORDER BY lemma_id'
     count = 0
     for key, rows in shards(root / 'starts'):

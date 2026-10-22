@@ -55,6 +55,9 @@ data class FormRow(val form: String, val lemmaId: Int, val tag: Int)
 /** An English-index row: the lemma, the sense whose gloss has the term, 0 if the term leads it else 1. */
 data class EnglishRow(val lemmaId: Int, val sense: Int, val position: Int)
 
+/** A words-index row: a sense of the lemma whose gloss contains the word. */
+data class WordRow(val lemmaId: Int, val sense: Int)
+
 /** A headword row for partial matches: rank 0 when unranked; gloss is the first meaning, cut short. */
 data class HeadRow(val word: String, val lemmaId: Int, val pos: String, val rank: Int, val gloss: String)
 

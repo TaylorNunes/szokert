@@ -8,6 +8,9 @@ interface DictionarySource {
     /** English-index rows for the folded term, best first. */
     suspend fun english(term: String): List<EnglishRow>
 
+    /** Senses whose gloss contains the word (a key from [wordKey]), most common lemma first. */
+    suspend fun words(key: String): List<WordRow>
+
     /** Headwords whose folded spelling starts with [prefix]. */
     suspend fun headsStarting(prefix: String): List<HeadRow>
 

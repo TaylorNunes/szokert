@@ -1,3 +1,5 @@
+import { fold } from './fold';
+
 /**
  * English query handling for English → Hungarian lookup. The index (built by
  * build_english_index in scripts/build_data.py) holds gloss terms like "house" or
@@ -14,6 +16,39 @@ export function normalizeEnglish(q: string): string {
     .trim()
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
     .replace(/^(?:to|a|an|the) /, '');
+}
+
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'of', 'to', 'or', 'and', 'in', 'on', 'for', 'with', 'by', 'as', 'at', 'from', 'that', 'which',
+  'who', 'is', 'be',
+]);
+const WORD_RE = /[a-z]+(?:'[a-z]+)*/g;
+
+/**
+ * Index key of one lowercase English word: plurals and possessives reduced, '' for stop words.
+ * 'dogs' → 'dog', 'boxes' → 'box', 'cities' → 'city', 'the' → ''. Must match word_key in
+ * scripts/build_data.py and English.kt; scripts/fixtures/word_key_cases.json checks all three.
+ */
+export function wordKey(word: string): string {
+  const w = word.endsWith("'s") ? word.slice(0, -2) : word;
+  if (STOP_WORDS.has(w)) return '';
+  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.endsWith('sses')) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('es') && ('xz'.includes(w.at(-3)!) || ['ch', 'sh'].includes(w.slice(-4, -2)))) {
+    return w.slice(0, -2);
+  }
+  if (w.length > 3 && w.endsWith('s') && !/(?:ss|us|is)$/.test(w)) return w.slice(0, -1);
+  return w;
+}
+
+/** Distinct word keys of a query or gloss, in order: "Young horses" → ['young', 'horse']. */
+export function textWordKeys(text: string): string[] {
+  const keys: string[] = [];
+  for (const word of fold(text).replace(/’/g, "'").match(WORD_RE) ?? []) {
+    const k = wordKey(word);
+    if (k && !keys.includes(k)) keys.push(k);
+  }
+  return keys;
 }
 
 const IRREGULAR: Record<string, string> = {

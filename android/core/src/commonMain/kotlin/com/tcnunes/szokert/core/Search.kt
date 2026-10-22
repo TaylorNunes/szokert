@@ -49,7 +49,12 @@ data class ResultSection(
     /** For EN: the English term that matched. */
     val term: String,
     val results: List<Result>,
+    /** For EN: more entries whose definitions contain every query word, shown after [results]. */
+    val definitions: List<DefinitionMatch> = emptyList(),
 )
+
+/** An entry with a sense whose gloss contains every word of the query; loaded later with [loadDefinitions]. */
+data class DefinitionMatch(val lemmaId: Int, val sense: Int)
 
 data class CombinedResponse(
     val query: String,
@@ -183,6 +188,41 @@ suspend fun DictionarySource.searchEnglish(raw: String): EnglishResponse {
     return EnglishResponse(term, results, exact, strong = exact && rows[0].position == 0)
 }
 
+// ----------------------------------------------------------------------------- words in definitions
+
+private const val MAX_DEFINITIONS = 200
+
+/**
+ * Senses found in every list, one per lemma (its first, which is its best: rows are ordered by
+ * frequency rank, then sense, then lemma id in every list).
+ */
+fun intersectWordRows(lists: List<List<WordRow>>): List<DefinitionMatch> {
+    if (lists.isEmpty() || lists.any { it.isEmpty() }) return emptyList()
+    val sorted = lists.sortedBy { it.size }
+    val others = sorted.drop(1).map { l -> l.toHashSet() }
+    val seen = HashSet<Int>()
+    val out = mutableListOf<DefinitionMatch>()
+    for (row in sorted[0]) {
+        if (row.lemmaId in seen || !others.all { row in it }) continue
+        seen.add(row.lemmaId)
+        out.add(DefinitionMatch(row.lemmaId, row.sense))
+    }
+    return out
+}
+
+/** Entries with a sense containing every English word of the query ("young horse" → csikó). */
+suspend fun DictionarySource.searchDefinitions(raw: String): List<DefinitionMatch> {
+    val keys = textWordKeys(cleanQuery(raw))
+    if (keys.isEmpty()) return emptyList()
+    return intersectWordRows(keys.map { words(it) })
+}
+
+/** Load [count] definition matches starting at [from] as result cards with the matching sense marked. */
+suspend fun DictionarySource.loadDefinitions(matches: List<DefinitionMatch>, from: Int, count: Int): List<Result> =
+    matches.drop(from).take(count).mapNotNull { m ->
+        lemma(m.lemmaId)?.let { Result(m.lemmaId, it, emptyList(), exact = false, guessed = false, sense = m.sense) }
+    }
+
 // ----------------------------------------------------------------------------- both directions
 
 private fun glossMentions(lemma: Lemma, term: String): Boolean {
@@ -193,9 +233,10 @@ private fun glossMentions(lemma: Lemma, term: String): Boolean {
 /**
  * Order the Hungarian and English sections: the stronger match goes first, Hungarian on a tie.
  * Hungarian is strong when the query is a dictionary form as typed, English when the query
- * leads a gloss.
+ * leads a gloss. Definition matches join the English section after its own results, leaving out
+ * entries already shown; an English section with nothing else ranks below any Hungarian match.
  */
-fun rankSections(hu: SearchResponse, en: EnglishResponse?): List<ResultSection> {
+fun rankSections(hu: SearchResponse, en: EnglishResponse?, definitions: List<DefinitionMatch> = emptyList()): List<ResultSection> {
     val huGuessed = hu.results.isNotEmpty() && hu.results[0].guessed
     val huExact = hu.results.any { it.exact && !it.guessed }
     // A Hungarian stemmer guess is noise when the word is English ("houses").
@@ -209,16 +250,17 @@ fun rankSections(hu: SearchResponse, en: EnglishResponse?): List<ResultSection> 
         huGuessed -> 1.0
         else -> 1.5
     }
-    val enScore = when {
-        en == null || en.results.isEmpty() -> 0.0
-        en.strong -> 3.0
-        en.exact -> 2.0
-        else -> 1.0
-    }
     val huSection = ResultSection(Lang.HU, hu.query, if (keepHu) hu.results else emptyList())
-    val enSection = ResultSection(Lang.EN, en?.term ?: "", en?.results ?: emptyList())
+    val shown = (huSection.results + (en?.results ?: emptyList())).map { it.lemmaId }.toSet()
+    val extra = if (en == null) emptyList() else definitions.filter { it.lemmaId !in shown }.take(MAX_DEFINITIONS)
+    val enSection = ResultSection(Lang.EN, en?.term ?: "", en?.results ?: emptyList(), extra)
+    val enScore = when {
+        en != null && en.results.isNotEmpty() -> if (en.strong) 3.0 else if (en.exact) 2.0 else 1.0
+        extra.isNotEmpty() -> 0.5
+        else -> 0.0
+    }
     val ordered = if (huScore >= enScore) listOf(huSection, enSection) else listOf(enSection, huSection)
-    return ordered.filter { it.results.isNotEmpty() }
+    return ordered.filter { it.results.isNotEmpty() || it.definitions.isNotEmpty() }
 }
 
 /**
@@ -227,9 +269,20 @@ fun rankSections(hu: SearchResponse, en: EnglishResponse?): List<ResultSection> 
  */
 suspend fun DictionarySource.searchBoth(raw: String): CombinedResponse {
     val hu = search(raw)
-    val en = if (hasAccents(cleanQuery(raw))) null else searchEnglish(raw)
+    val english = !hasAccents(cleanQuery(raw))
+    val en = if (english) searchEnglish(raw) else null
+    val definitions = if (english) definitionsOrEmpty(raw) else emptyList()
     val (starts, ends) = partialRows(raw)
-    val sections = rankSections(hu, en)
+    val sections = rankSections(hu, en, definitions)
     val shown = sections.flatMap { s -> s.results.map { it.lemmaId } }.toSet()
     return CombinedResponse(hu.query, sections, hu.tokens, rankPartial(hu.query, starts, ends, shown))
 }
+
+/** An extra, like partial matches: a missing table (a database from before this index) must not hide the main results. */
+private suspend fun DictionarySource.definitionsOrEmpty(raw: String): List<DefinitionMatch> =
+    try {
+        searchDefinitions(raw)
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        emptyList()
+    }

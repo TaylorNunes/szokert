@@ -10,7 +10,7 @@ An offline-capable Hungarian→English dictionary in the spirit of Takoboto. Typ
 - the full declension or conjugation table
 - example sentences, where every word can be tapped to look it up
 
-It also works the other way: type an English word (*house*, *beautiful*, *to see*, *went*) to find the Hungarian. As in Takoboto, there's one search box and no language switch. Words with Hungarian accents are looked up as Hungarian; anything else is looked up in both languages, and the stronger match is shown first.
+It also works the other way: type an English word (*house*, *beautiful*, *to see*, *went*) to find the Hungarian. Several English words find entries whose definition has them all (*young horse* → **csikó**), listed after the direct matches. As in Takoboto, there's one search box and no language switch. Words with Hungarian accents are looked up as Hungarian; anything else is looked up in both languages, and the stronger match is shown first.
 
 Accents are optional (*hazat* finds *házat*). When a form isn't in the tables, a suffix stripper makes a labelled guess (*könyveimben* = könyv + my (several) + inessive). Starred words can be exported for Anki. The site is a static PWA that installs on Android and works offline.
 
@@ -57,6 +57,7 @@ Output lives in `public/data/`:
 | `<version>/forms/<prefix>.json` | accent-folded form → `[form, lemma id, tag set]`; sharded by prefix, split until each is ≤ 250 KB |
 | `<version>/lemmas/<n>.json` | 128 entries per file: senses, IPA, inflection table, example sentences |
 | `<version>/en/<prefix>.json` | English gloss term → `[lemma id, sense, leading?]`, best first |
+| `<version>/words/<prefix>.json` | every English word in the definitions (plurals reduced, stop words dropped) → `[lemma id, sense]`, most common entry first; a multi-word query keeps the senses that have every word |
 | `<version>/starts/<prefix>.json`, `<version>/ends/<prefix>.json` | folded headword (reversed for `ends`) → `[headword, lemma id, pos, frequency rank, short gloss]`, for "starts or ends with" matches |
 | `<version>/tags.json` | the tag sets that forms and tables refer to |
 
@@ -64,7 +65,7 @@ Output lives in `public/data/`:
 
 **App** (Vite + Svelte 5 + TypeScript):
 
-- `src/lib/search.ts` tries an exact form, then an accent-folded form, then `src/lib/stemmer.ts`. In parallel, `searchEnglish` looks the query up in the English index, falling back to simple de-inflection from `src/lib/english.ts` (*houses → house*, *went → go*). `rankSections` decides which section comes first.
+- `src/lib/search.ts` tries an exact form, then an accent-folded form, then `src/lib/stemmer.ts`. In parallel, `searchEnglish` looks the query up in the English index, falling back to simple de-inflection from `src/lib/english.ts` (*houses → house*, *went → go*), and `searchDefinitions` finds senses containing every word of the query; those join the English section after its own results. `rankSections` decides which section comes first.
 - `src/lib/tags.ts` turns tag sets into readable breakdowns and inflection grids.
 - The service worker (`vite-plugin-pwa`) precaches the app shell and caches data shards as they're used. About → "Download for offline use" fetches every shard.
 

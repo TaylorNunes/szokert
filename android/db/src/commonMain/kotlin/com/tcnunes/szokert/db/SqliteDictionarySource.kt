@@ -9,6 +9,7 @@ import com.tcnunes.szokert.core.FormRow
 import com.tcnunes.szokert.core.HeadRow
 import com.tcnunes.szokert.core.Lemma
 import com.tcnunes.szokert.core.TableEntry
+import com.tcnunes.szokert.core.WordRow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
@@ -44,6 +45,12 @@ class SqliteDictionarySource(private val db: SQLiteConnection) : DictionarySourc
     override suspend fun english(term: String): List<EnglishRow> = lock.withLock {
         query("SELECT lemma_id, sense, position FROM en WHERE term = ? ORDER BY ord", term) {
             EnglishRow(it.getLong(0).toInt(), it.getLong(1).toInt(), it.getLong(2).toInt())
+        }
+    }
+
+    override suspend fun words(key: String): List<WordRow> = lock.withLock {
+        query("SELECT lemma_id, sense FROM words WHERE word = ? ORDER BY ord", key) {
+            WordRow(it.getLong(0).toInt(), it.getLong(1).toInt())
         }
     }
 

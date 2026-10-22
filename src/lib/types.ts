@@ -29,6 +29,9 @@ export type FormRow = [form: string, lemmaId: number, tagIdx: number];
 /** One row in an English shard: [lemma id, matching sense index, 0 if the term leads its gloss else 1]. */
 export type EnglishRow = [lemmaId: number, senseIndex: number, position: number];
 
+/** One row in a words shard: [lemma id, index of a sense whose gloss contains the word]. */
+export type WordRow = [lemmaId: number, senseIndex: number];
+
 /**
  * One row in a headword shard (starts/ keyed by folded headword, ends/ by the same reversed):
  * [headword, lemma id, part of speech, frequency rank or 0, first meaning cut short].
@@ -47,6 +50,9 @@ export interface Manifest {
   formShards: string[];
   englishTermCount: number;
   enShards: string[];
+  /** Every word in the definitions, for matching several English words; absent in older data. */
+  wordCount?: number;
+  wordShards?: string[];
   /** Headword indexes for partial search; absent in data built before them. */
   startShards?: string[];
   endShards?: string[];

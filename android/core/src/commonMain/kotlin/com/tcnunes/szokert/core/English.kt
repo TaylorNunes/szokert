@@ -16,6 +16,39 @@ fun normalizeEnglish(q: String): String {
     return LEADING_WORD.replaceFirst(EDGE_NON_ALNUM.replace(spaced, ""), "")
 }
 
+private val STOP_WORDS = setOf(
+    "a", "an", "the", "of", "to", "or", "and", "in", "on", "for", "with", "by", "as", "at", "from", "that", "which",
+    "who", "is", "be",
+)
+private val WORD = Regex("[a-z]+(?:'[a-z]+)*")
+private val PLURAL_KEPT = Regex("(?:ss|us|is)$")
+
+/**
+ * Index key of one lowercase English word: plurals and possessives reduced, "" for stop words.
+ * "dogs" → "dog", "boxes" → "box", "cities" → "city", "the" → "". Matches wordKey in english.ts.
+ */
+fun wordKey(word: String): String {
+    val w = if (word.endsWith("'s")) word.dropLast(2) else word
+    if (w in STOP_WORDS) return ""
+    if (w.length > 4 && w.endsWith("ies")) return w.dropLast(3) + "y"
+    if (w.endsWith("sses")) return w.dropLast(2)
+    if (w.length > 3 && w.endsWith("es") && (w[w.length - 3] in "xz" || w.substring(w.length - 4, w.length - 2) in setOf("ch", "sh"))) {
+        return w.dropLast(2)
+    }
+    if (w.length > 3 && w.endsWith("s") && !PLURAL_KEPT.containsMatchIn(w)) return w.dropLast(1)
+    return w
+}
+
+/** Distinct word keys of a query or gloss, in order: "Young horses" → [young, horse]. */
+fun textWordKeys(text: String): List<String> {
+    val keys = mutableListOf<String>()
+    for (m in WORD.findAll(fold(text).replace('’', '\''))) {
+        val k = wordKey(m.value)
+        if (k.isNotEmpty() && k !in keys) keys.add(k)
+    }
+    return keys
+}
+
 private val IRREGULAR = mapOf(
     "went" to "go", "gone" to "go", "goes" to "go", "saw" to "see", "seen" to "see", "ate" to "eat", "eaten" to "eat",
     "was" to "be", "were" to "be", "been" to "be", "am" to "be", "are" to "be", "did" to "do", "done" to "do", "does" to "do",

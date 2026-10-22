@@ -43,7 +43,12 @@ it('writes golden results', async () => {
       query,
       cleaned: r.query,
       tokens: r.tokens,
-      sections: r.sections.map((s) => ({ lang: s.lang, term: s.term, results: s.results.map(result) })),
+      sections: r.sections.map((s) => ({
+        lang: s.lang,
+        term: s.term,
+        results: s.results.map(result),
+        definitions: s.definitions.map((d) => [d.lemmaId, d.sense]),
+      })),
       partial: r.partial.map((p) => [p.lemmaId, p.start, p.end]),
       // The word page's inflection tables, for the first Hungarian result.
       tables: first?.lemma.t ? { lemmaId: first.lemmaId, sections: buildSections(first.lemma.t, tagSets) } : null,

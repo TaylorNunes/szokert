@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { partialKey, rankPartial, rankSections, type EnglishResponse, type Result, type SearchResponse } from './search';
+import {
+  intersectWordRows,
+  partialKey,
+  rankPartial,
+  rankSections,
+  type EnglishResponse,
+  type Result,
+  type SearchResponse,
+} from './search';
 import type { HeadRow } from './types';
 
 function result(word: string, gloss: string, opts: Partial<Result> = {}): Result {
@@ -40,6 +48,53 @@ describe('rankSections', () => {
 
   it('shows only Hungarian for accented queries (no English search)', () => {
     expect(order(hu('házat', [result('ház', 'house')]), null)).toEqual(['hu']);
+  });
+});
+
+describe('definition matches', () => {
+  it('keeps senses found in every list, in order, once per entry', () => {
+    const young = [[5, 0], [7, 2], [7, 3], [9, 1], [3, 0]] as [number, number][];
+    const horse = [[7, 3], [7, 2], [9, 0], [3, 0], [8, 0]] as [number, number][];
+    expect(intersectWordRows([young, horse])).toEqual([
+      { lemmaId: 7, sense: 2 },
+      { lemmaId: 3, sense: 0 },
+    ]);
+  });
+
+  it('finds nothing when a word has no rows or there are no words', () => {
+    expect(intersectWordRows([[[1, 0]], []])).toEqual([]);
+    expect(intersectWordRows([])).toEqual([]);
+  });
+
+  it('a single word keeps its whole list', () => {
+    expect(intersectWordRows([[[4, 1], [2, 0]]])).toEqual([{ lemmaId: 4, sense: 1 }, { lemmaId: 2, sense: 0 }]);
+  });
+
+  it('adds matches to the English section after its results, leaving out entries already shown', () => {
+    const haz = result('ház', 'house, building', { lemmaId: 1 });
+    const kutya = result('kutya', 'dog', { lemmaId: 2 });
+    const sections = rankSections(hu('house', [kutya]), en('house', [haz]), [
+      { lemmaId: 1, sense: 0 },
+      { lemmaId: 2, sense: 0 },
+      { lemmaId: 3, sense: 1 },
+    ]);
+    const english = sections.find((s) => s.lang === 'en')!;
+    expect(english.results.map((r) => r.lemmaId)).toEqual([1]);
+    expect(english.definitions).toEqual([{ lemmaId: 3, sense: 1 }]);
+    expect(sections.find((s) => s.lang === 'hu')!.definitions).toEqual([]);
+  });
+
+  it('shows an English section of definition matches alone, below any Hungarian match', () => {
+    const matches = [{ lemmaId: 3, sense: 0 }];
+    expect(rankSections(hu('young horse', []), en('young horse', [], true, false), matches).map((s) => [s.lang, s.term])).toEqual([
+      ['en', 'young horse'],
+    ]);
+    const guess = result('kutya', 'dog', { exact: false, guessed: true, lemmaId: 9 });
+    expect(rankSections(hu('kutyak', [guess]), en('kutyak', [], false, false), matches).map((s) => s.lang)).toEqual(['hu', 'en']);
+  });
+
+  it('ignores definition matches without an English search (accented query)', () => {
+    expect(rankSections(hu('házat', [result('ház', 'house')]), null, [{ lemmaId: 3, sense: 0 }]).map((s) => s.lang)).toEqual(['hu']);
   });
 });
 

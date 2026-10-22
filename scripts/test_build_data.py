@@ -91,6 +91,25 @@ class EnglishIndexTest(unittest.TestCase):
         self.assertEqual(index['barn'], [[0, 0, 0]])
 
 
+class WordIndexTest(unittest.TestCase):
+    def test_word_keys_match_shared_fixture(self):
+        for raw, expected in json.loads((FIXTURES / 'word_key_cases.json').read_text(encoding='utf-8')):
+            self.assertEqual(bd.text_word_keys(raw), expected, raw)
+
+    def test_rows_ordered_by_frequency_then_sense_then_lemma(self):
+        lemmas = [
+            {'w': 'öleb', 'pos': 'noun', 's': [{'g': 'lapdog (small dog)'}]},                   # unranked
+            {'w': 'kutya', 'pos': 'noun', 's': [{'g': 'dog'}, {'g': 'a small, mean dog'}], 'fr': 40},
+            {'w': 'kopó', 'pos': 'noun', 's': [{'g': 'hound (dogs used for hunting)'}], 'fr': 900},
+            {'w': 'D', 'pos': 'character', 's': [{'g': 'the letter dog'}]},
+        ]
+        index = bd.build_word_index(lemmas)
+        self.assertEqual(index['dog'], [[1, 0], [1, 1], [2, 0], [0, 0]])
+        self.assertEqual(index['small'], [[1, 1], [0, 0]])
+        self.assertNotIn('a', index)
+        self.assertNotIn('letter', index)
+
+
 class HeadwordIndexTest(unittest.TestCase):
     def test_rows_keyed_by_folded_and_reversed_headword(self):
         lemmas = [
@@ -347,6 +366,22 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(english('house')[0], 'ház')
         self.assertEqual(english('see')[0], 'lát')
         self.assertIn('alma', english('apple'))
+
+    def test_word_index_shards(self):
+        manifest, root = self.build()
+        self.assertGreater(manifest['wordCount'], 0)
+        keys = set(manifest['wordShards'])
+
+        def words(key):
+            chars = bd.shard_key_chars(key)
+            for n in range(len(chars), 0, -1):
+                if chars[:n] in keys:
+                    shard = json.loads((root / 'words' / f'{chars[:n]}.json').read_text(encoding='utf-8'))
+                    return [self.lemma(manifest, root, lid)['w'] for lid, _ in shard.get(key, [])]
+            return []
+
+        self.assertIn('ház', words('house'))
+        self.assertIn('ház', words('structure'))   # only in the explanation, not a gloss term
 
     def test_headword_indexes_shards(self):
         manifest, root = self.build()

@@ -5,7 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tcnunes.szokert.SzokertApp
 import com.tcnunes.szokert.core.CombinedResponse
+import com.tcnunes.szokert.core.DefinitionMatch
+import com.tcnunes.szokert.core.Result
 import com.tcnunes.szokert.core.cleanQuery
+import com.tcnunes.szokert.core.loadDefinitions
 import com.tcnunes.szokert.core.searchBoth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 data class SearchUi(val query: String, val response: CombinedResponse?, val error: String? = null)
 
@@ -48,6 +52,12 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SearchUi("", null))
+
+    /** The first [count] definition matches as result cards (the rest of the English section). */
+    suspend fun definitionResults(matches: List<DefinitionMatch>, count: Int): List<Result> {
+        val source = data.state.value.installed?.source ?: return emptyList()
+        return withContext(Dispatchers.IO) { source.loadDefinitions(matches, 0, count) }
+    }
 
     /** Look up a word from elsewhere (a sentence, a token, a Try link): replaces the query. */
     fun lookUp(word: String) {

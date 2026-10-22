@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tcnunes.szokert.R
+import com.tcnunes.szokert.core.DefinitionMatch
 import com.tcnunes.szokert.core.Glossary
 import com.tcnunes.szokert.core.Lang
 import com.tcnunes.szokert.core.PartialMatch
@@ -66,6 +68,7 @@ import com.tcnunes.szokert.ui.theme.Szokert
 
 private val EXAMPLES = listOf("házat", "könyveimben", "láttalak", "szeretném", "house", "beautiful", "to see")
 private const val PARTIAL_PAGE = 20
+private const val DEFINITION_PAGE = 12
 
 /** Search: one box for Hungarian or English, results as cards, then partial matches (App.svelte). */
 @Composable
@@ -85,6 +88,26 @@ fun SearchScreen(
     val savedList by saved.list.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     var partialShown by rememberSaveable(ui.response?.query) { mutableIntStateOf(PARTIAL_PAGE) }
+
+    // Entries whose definitions contain every query word, loaded a page at a time; paired with the
+    // matches they came from so a new search never shows the previous one's cards.
+    val definitions = ui.response?.sections?.firstOrNull { it.lang == Lang.EN }?.definitions.orEmpty()
+    var definitionsShown by rememberSaveable(ui.response?.query) { mutableIntStateOf(DEFINITION_PAGE) }
+    val loadedDefinitions by produceState(emptyList<DefinitionMatch>() to emptyList<Result>(), definitions, definitionsShown) {
+        if (definitions.isNotEmpty()) {
+            value = definitions to runCatching { vm.definitionResults(definitions, definitionsShown) }.getOrDefault(emptyList())
+        }
+    }
+    val definitionResults = if (loadedDefinitions.first == definitions) loadedDefinitions.second else emptyList()
+
+    val card: @Composable (Result, String) -> Unit = { result, query ->
+        val isSaved = savedList.any { it.word == result.lemma.w && it.pos == result.lemma.pos }
+        SzokertCard(onClick = { onOpen(result, if (result.sense == null) query else null) }) {
+            WordHeader(result.lemma, glossary, isSaved, onToggleSave = { saved.toggle(result.lemmaId, result.lemma, query) })
+            Breakdown(result.analyses, result.lemma.w, query, result.guessed, compact = true)
+            Senses(result.lemma.s, highlight = result.sense)
+        }
+    }
 
     // A new search starts at the top; coming back from a word page (same query) keeps the place.
     var shownQuery by rememberSaveable { mutableStateOf<String?>(null) }
@@ -137,14 +160,15 @@ fun SearchScreen(
                         } else if (r.sections.size > 1) {
                             SectionTitle("Hungarian ${section.term}")
                         }
-                        val n = section.results.size
-                        val first = section.results.first()
+                        val n = section.results.size + section.definitions.size
+                        val first = section.results.firstOrNull()
                         Text(
                             buildAnnotatedString {
-                                append(if (n == 1) "1 entry" else "$n entries")
+                                append(if (n == 1) "1 entry" else if (section.definitions.size >= 200) "$n+ entries" else "$n entries")
                                 val note = when {
-                                    section.lang == Lang.HU && first.guessed -> "no exact form in the tables; best guess by removing suffixes"
-                                    section.lang == Lang.EN && first.guessed -> "matched the base form “${section.term}”"
+                                    section.lang == Lang.HU && first?.guessed == true -> "no exact form in the tables; best guess by removing suffixes"
+                                    section.lang == Lang.EN && first?.guessed == true -> "matched the base form “${section.term}”"
+                                    section.lang == Lang.EN && first == null -> "found in definitions"
                                     else -> null
                                 }
                                 if (note != null) {
@@ -157,12 +181,15 @@ fun SearchScreen(
                         )
                     }
                 }
-                items(section.results, key = { "${section.lang}-${it.lemmaId}" }) { result ->
-                    val isSaved = savedList.any { it.word == result.lemma.w && it.pos == result.lemma.pos }
-                    SzokertCard(onClick = { onOpen(result, if (result.sense == null) r.query else null) }) {
-                        WordHeader(result.lemma, glossary, isSaved, onToggleSave = { saved.toggle(result.lemmaId, result.lemma, r.query) })
-                        Breakdown(result.analyses, result.lemma.w, r.query, result.guessed, compact = true)
-                        Senses(result.lemma.s, highlight = result.sense)
+                items(section.results, key = { "${section.lang}-${it.lemmaId}" }) { card(it, r.query) }
+                if (section.lang == Lang.EN && section.definitions.isNotEmpty()) {
+                    items(definitionResults, key = { "def-${it.lemmaId}" }) { card(it, r.query) }
+                    if (section.definitions.size > definitionsShown) {
+                        item(key = "def-more") {
+                            TextButton(onClick = { definitionsShown += DEFINITION_PAGE }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Show ${minOf(DEFINITION_PAGE, section.definitions.size - definitionsShown)} more")
+                            }
+                        }
                     }
                 }
             }

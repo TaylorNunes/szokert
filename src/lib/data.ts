@@ -1,14 +1,14 @@
 import { fold, shardChars } from './fold';
-import type { EnglishRow, FormRow, HeadRow, Lemma, Manifest } from './types';
+import type { EnglishRow, FormRow, HeadRow, Lemma, Manifest, WordRow } from './types';
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/`;
 const SHARD_CACHE = 'data-shards'; // must match the runtime cache name in vite.config.ts
 
 /**
- * The prefix-sharded indexes: Hungarian forms, English gloss terms, and headwords
- * keyed forwards (starts) and reversed (ends) for partial search.
+ * The prefix-sharded indexes: Hungarian forms, English gloss terms, every English word in the
+ * definitions, and headwords keyed forwards (starts) and reversed (ends) for partial search.
  */
-type IndexName = 'forms' | 'en' | 'starts' | 'ends';
+type IndexName = 'forms' | 'en' | 'words' | 'starts' | 'ends';
 
 interface ShardIndex {
   keys: Set<string>;
@@ -20,6 +20,7 @@ let manifestPromise: Promise<Manifest> | null = null;
 const indexes: Record<IndexName, ShardIndex> = {
   forms: { keys: new Set(), maxKeyLength: 0, shards: new Map() },
   en: { keys: new Set(), maxKeyLength: 0, shards: new Map() },
+  words: { keys: new Set(), maxKeyLength: 0, shards: new Map() },
   starts: { keys: new Set(), maxKeyLength: 0, shards: new Map() },
   ends: { keys: new Set(), maxKeyLength: 0, shards: new Map() },
 };
@@ -37,6 +38,7 @@ export function getManifest(): Promise<Manifest> {
     const lists: Record<IndexName, string[]> = {
       forms: m.formShards,
       en: m.enShards ?? [],
+      words: m.wordShards ?? [],
       starts: m.startShards ?? [],
       ends: m.endShards ?? [],
     };
@@ -92,6 +94,11 @@ export function lookupFolded(folded: string): Promise<FormRow[]> {
 /** Hungarian lemmas whose glosses contain the folded English term, best first. */
 export function lookupEnglish(folded: string): Promise<EnglishRow[]> {
   return lookup<EnglishRow>('en', folded);
+}
+
+/** Senses whose gloss contains the word (a key from wordKey), most common lemma first. */
+export function lookupWords(key: string): Promise<WordRow[]> {
+  return lookup<WordRow>('words', key);
 }
 
 /**
@@ -155,6 +162,7 @@ export async function allDataUrls(): Promise<string[]> {
   const urls = [versionUrl(m, 'tags.json')];
   for (const k of m.formShards) urls.push(versionUrl(m, `forms/${k}.json`));
   for (const k of m.enShards ?? []) urls.push(versionUrl(m, `en/${k}.json`));
+  for (const k of m.wordShards ?? []) urls.push(versionUrl(m, `words/${k}.json`));
   for (const k of m.startShards ?? []) urls.push(versionUrl(m, `starts/${k}.json`));
   for (const k of m.endShards ?? []) urls.push(versionUrl(m, `ends/${k}.json`));
   for (let i = 0; i < m.lemmaShards; i++) urls.push(versionUrl(m, `lemmas/${i}.json`));

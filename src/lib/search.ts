@@ -1,11 +1,11 @@
-import { getLemma, getTags, lookupEnglish, lookupFolded, lookupPrefix } from './data';
-import { deinflect, normalizeEnglish } from './english';
+import { getLemma, getTags, lookupEnglish, lookupFolded, lookupPrefix, lookupWords } from './data';
+import { deinflect, normalizeEnglish, textWordKeys } from './english';
 import { fold, hasAccents } from './fold';
 import { frequencyBonus } from './frequency';
 import { renderEnglish } from './render';
 import { candidates, type Step } from './stemmer';
 import { describe, isBaseForm, type Part } from './tags';
-import type { FormRow, HeadRow, Lemma } from './types';
+import type { FormRow, HeadRow, Lemma, WordRow } from './types';
 
 export interface Analysis {
   /** The form as found in the dictionary. */
@@ -180,6 +180,53 @@ export async function searchEnglish(raw: string): Promise<EnglishResponse> {
   return { term, results, exact, strong: exact && rows[0][2] === 0 };
 }
 
+// ----------------------------------------------------------------------------- words in definitions
+
+/** An entry with a sense whose gloss contains every word of the query; loaded later with loadDefinitions. */
+export interface DefinitionMatch {
+  lemmaId: number;
+  sense: number;
+}
+
+const MAX_DEFINITIONS = 200;
+
+/**
+ * Senses found in every list, one per lemma (its first, which is its best: rows are ordered by
+ * frequency rank, then sense, then lemma id in every list). Pure, so it is unit-tested.
+ */
+export function intersectWordRows(lists: WordRow[][]): DefinitionMatch[] {
+  if (!lists.length || lists.some((l) => !l.length)) return [];
+  const [shortest, ...rest] = [...lists].sort((a, b) => a.length - b.length);
+  const others = rest.map((l) => new Set(l.map(([id, sense]) => `${id}|${sense}`)));
+  const seen = new Set<number>();
+  const out: DefinitionMatch[] = [];
+  for (const [lemmaId, sense] of shortest) {
+    if (seen.has(lemmaId) || !others.every((o) => o.has(`${lemmaId}|${sense}`))) continue;
+    seen.add(lemmaId);
+    out.push({ lemmaId, sense });
+  }
+  return out;
+}
+
+/** Entries with a sense containing every English word of the query ("young horse" → csikó). */
+export async function searchDefinitions(raw: string): Promise<DefinitionMatch[]> {
+  const keys = textWordKeys(cleanQuery(raw));
+  if (!keys.length) return [];
+  return intersectWordRows(await Promise.all(keys.map(lookupWords)));
+}
+
+/** Load `count` definition matches starting at `from` as result cards with the matching sense marked. */
+export async function loadDefinitions(matches: DefinitionMatch[], from: number, count: number): Promise<Result[]> {
+  const page = matches.slice(from, from + count);
+  const lemmas = await Promise.all(page.map((m) => getLemma(m.lemmaId)));
+  const results: Result[] = [];
+  page.forEach(({ lemmaId, sense }, i) => {
+    const lemma = lemmas[i];
+    if (lemma) results.push({ lemmaId, lemma, analyses: [], exact: false, guessed: false, sense });
+  });
+  return results;
+}
+
 // ----------------------------------------------------------------------------- both directions
 
 export interface Section {
@@ -187,6 +234,8 @@ export interface Section {
   /** For 'en': the English term that matched. */
   term: string;
   results: Result[];
+  /** For 'en': more entries whose definitions contain every query word, shown after `results`. */
+  definitions: DefinitionMatch[];
 }
 
 export interface CombinedResponse {
@@ -206,9 +255,11 @@ function glossMentions(lemma: Lemma, term: string): boolean {
 /**
  * Order the Hungarian and English sections: the stronger match goes first, Hungarian on a tie.
  * Hungarian is strong when the query is a dictionary form as typed, English when the query
- * leads a gloss. Pure, so the rules are unit-tested in search.test.ts.
+ * leads a gloss. Definition matches join the English section after its own results, leaving out
+ * entries already shown; an English section with nothing else ranks below any Hungarian match.
+ * Pure, so the rules are unit-tested in search.test.ts.
  */
-export function rankSections(hu: SearchResponse, en: EnglishResponse | null): Section[] {
+export function rankSections(hu: SearchResponse, en: EnglishResponse | null, definitions: DefinitionMatch[] = []): Section[] {
   const huGuessed = hu.results.length > 0 && hu.results[0].guessed;
   const huExact = hu.results.some((r) => r.exact && !r.guessed);
   // A Hungarian stemmer guess is noise when the word is English ("houses").
@@ -217,12 +268,14 @@ export function rankSections(hu: SearchResponse, en: EnglishResponse | null): Se
   const loan = huExact && !!en?.strong && glossMentions(hu.results[0].lemma, normalizeEnglish(hu.query));
   // Exact Hungarian 3; accent-folded only (car → cár) 1.5, below an exact English term; stemmer guess 1.
   const huScore = !keepHu || !hu.results.length ? 0 : huExact && !loan ? 3 : huGuessed ? 1 : 1.5;
-  const enScore = !en?.results.length ? 0 : en.strong ? 3 : en.exact ? 2 : 1;
+  const huSection: Section = { lang: 'hu', term: hu.query, results: keepHu ? hu.results : [], definitions: [] };
+  const shown = new Set([...huSection.results, ...(en?.results ?? [])].map((r) => r.lemmaId));
+  const extra = en ? definitions.filter((d) => !shown.has(d.lemmaId)).slice(0, MAX_DEFINITIONS) : [];
+  const enSection: Section = { lang: 'en', term: en?.term ?? '', results: en?.results ?? [], definitions: extra };
+  const enScore = en?.results.length ? (en.strong ? 3 : en.exact ? 2 : 1) : extra.length ? 0.5 : 0;
 
-  const huSection: Section = { lang: 'hu', term: hu.query, results: keepHu ? hu.results : [] };
-  const enSection: Section = { lang: 'en', term: en?.term ?? '', results: en?.results ?? [] };
   const ordered = huScore >= enScore ? [huSection, enSection] : [enSection, huSection];
-  return ordered.filter((sec) => sec.results.length);
+  return ordered.filter((sec) => sec.results.length || sec.definitions.length);
 }
 
 /**
@@ -230,12 +283,15 @@ export function rankSections(hu: SearchResponse, en: EnglishResponse | null): Se
  * Accented letters mean Hungarian, so English is only tried for unaccented queries.
  */
 export async function searchBoth(raw: string): Promise<CombinedResponse> {
-  const [hu, en, partial] = await Promise.all([
+  const english = !hasAccents(cleanQuery(raw));
+  const [hu, en, definitions, partial] = await Promise.all([
     search(raw),
-    hasAccents(cleanQuery(raw)) ? Promise.resolve(null) : searchEnglish(raw),
+    english ? searchEnglish(raw) : Promise.resolve(null),
+    // An extra, like partial matches: a missing shard (offline) must not hide the main results.
+    english ? searchDefinitions(raw).catch(() => []) : Promise.resolve([]),
     partialRows(raw),
   ]);
-  const sections = rankSections(hu, en);
+  const sections = rankSections(hu, en, definitions);
   const shown = new Set(sections.flatMap((sec) => sec.results.map((r) => r.lemmaId)));
   return { query: hu.query, sections, tokens: hu.tokens, partial: rankPartial(hu.query, ...partial, shown) };
 }

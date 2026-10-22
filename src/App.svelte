@@ -13,6 +13,7 @@
   import About from './components/About.svelte';
   import Guide from './components/Guide.svelte';
   import PartialList from './components/PartialList.svelte';
+  import DefinitionResults from './components/DefinitionResults.svelte';
 
   type View = 'search' | 'entry' | 'saved' | 'guide' | 'about';
 
@@ -35,6 +36,8 @@
   const scrollPositions = new Map<string, number>();
   // How much of each search's partial-match list was expanded.
   let partialShown = $state<Record<string, number>>({});
+  // How many of each search's definition matches (English section) were shown.
+  let definitionsShown = $state<Record<string, number>>({});
   const CACHE_SIZE = 20;
 
   function parseHash(): { view: View; word: string; entry?: EntryRoute; anchor?: string } {
@@ -252,6 +255,7 @@
       {/if}
 
       {#each response.sections as section (section.lang)}
+        {@const total = section.results.length + section.definitions.length}
         <section class="results-section">
           {#if section.lang === 'en'}
             <h2 class="section-head">English <span lang="en">“{section.term}”</span> → Hungarian</h2>
@@ -259,18 +263,33 @@
             <h2 class="section-head">Hungarian <span lang="hu">{section.term}</span></h2>
           {/if}
           <p class="status" aria-live="polite">
-            {section.results.length === 1 ? '1 entry' : `${section.results.length} entries`}
-            {#if section.lang === 'hu' && section.results[0].guessed}
+            {total === 1 ? '1 entry' : `${total}${section.definitions.length >= 200 ? '+' : ''} entries`}
+            {#if section.lang === 'hu' && section.results[0]?.guessed}
               · <span class="guess">no exact form in the tables; best guess by removing suffixes</span>
-            {:else if section.lang === 'en' && section.results[0].guessed}
+            {:else if section.lang === 'en' && section.results[0]?.guessed}
               · <span class="guess">matched the base form “{section.term}”</span>
+            {:else if section.lang === 'en' && !section.results.length}
+              · <span class="guess">found in definitions</span>
             {/if}
           </p>
-          <ol class="results">
-            {#each section.results as r (r.lemmaId)}
-              <li><Result result={r} query={response.query} /></li>
-            {/each}
-          </ol>
+          {#if section.results.length}
+            <ol class="results">
+              {#each section.results as r (r.lemmaId)}
+                <li><Result result={r} query={response.query} /></li>
+              {/each}
+            </ol>
+          {/if}
+          {#if section.definitions.length}
+            {@const q = response.query}
+            {#key q}
+              <DefinitionResults
+                matches={section.definitions}
+                query={q}
+                shown={definitionsShown[q]}
+                onshow={(n) => (definitionsShown[q] = n)}
+              />
+            {/key}
+          {/if}
         </section>
       {:else}
         {#if !loading && !response.tokens.length}
