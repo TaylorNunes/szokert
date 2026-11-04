@@ -1,5 +1,6 @@
 import { fold, shardChars } from './fold';
-import type { EnglishRow, FormRow, HeadRow, Lemma, Manifest, WordRow } from './types';
+import type { LemmaInfo } from './morph';
+import type { EnglishRow, FormRow, HeadRow, Lemma, LemmaInfoFile, Manifest, WordRow } from './types';
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/`;
 const SHARD_CACHE = 'data-shards'; // must match the runtime cache name in vite.config.ts
@@ -26,6 +27,8 @@ const indexes: Record<IndexName, ShardIndex> = {
 };
 const lemmaShards = new Map<number, Promise<Record<string, Lemma>>>();
 let tagsPromise: Promise<string[][]> | null = null;
+let infoPromise: Promise<LemmaInfo[] | null> | null = null;
+let infoLoaded: LemmaInfo[] | null = null;
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -137,7 +140,8 @@ export async function getLemma(id: number): Promise<Lemma | undefined> {
 export async function findEntry(word: string, pos: string, id?: number): Promise<{ id: number; lemma: Lemma } | null> {
   if (id !== undefined) {
     const lemma = await getLemma(id).catch(() => undefined);
-    if (lemma && lemma.w === word && lemma.pos === pos) return { id, lemma };
+    // A link from a breakdown may name a form of the entry (órám) rather than its headword (óra).
+    if (lemma && lemma.pos === pos && (lemma.w === word || lemma.t?.some(([f]) => f === word))) return { id, lemma };
   }
   const rows = await lookupFolded(fold(word));
   const ids = [...new Set(rows.filter((r) => r[0] === word && r[2] === 0).map((r) => r[1]))].sort((a, b) => a - b);
@@ -156,10 +160,31 @@ export function getTags(): Promise<string[][]> {
   return tagsPromise;
 }
 
+/**
+ * Part of speech, frequency rank and flags for every lemma, for the word analyser (morph.ts);
+ * null for data built before lemmainfo.json existed.
+ */
+export function getLemmaInfo(): Promise<LemmaInfo[] | null> {
+  infoPromise ??= getManifest().then(async (m) => {
+    if (!m.lemmaInfo) return null;
+    const file = await fetchJson<LemmaInfoFile>(versionUrl(m, m.lemmaInfo));
+    infoLoaded = file.rows.map(([pos, rank, flags]) => ({ pos: file.pos[pos], rank, noPart: (flags & 1) !== 0 }));
+    return infoLoaded;
+  });
+  infoPromise.catch(() => (infoPromise = null));
+  return infoPromise;
+}
+
+/** The lemma info if it has been loaded already (for building links while rendering), else null. */
+export function lemmaInfoNow(): LemmaInfo[] | null {
+  return infoLoaded;
+}
+
 /** Every data file for the current version, for the offline download. */
 export async function allDataUrls(): Promise<string[]> {
   const m = await getManifest();
   const urls = [versionUrl(m, 'tags.json')];
+  if (m.lemmaInfo) urls.push(versionUrl(m, m.lemmaInfo));
   for (const k of m.formShards) urls.push(versionUrl(m, `forms/${k}.json`));
   for (const k of m.enShards ?? []) urls.push(versionUrl(m, `en/${k}.json`));
   for (const k of m.wordShards ?? []) urls.push(versionUrl(m, `words/${k}.json`));

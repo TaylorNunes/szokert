@@ -10,7 +10,7 @@ package com.tcnunes.szokert.core
 /** Forms these tags appear on are too unusual to render (passives, -é possessor forms, suffix entries…). */
 private val BLOCKED = setOf(
     "passive", "impersonal", "predicative", "diminutive", "demonstrative", "morpheme", "in-compounds",
-    "clitic", "misspelling", "formal", "informal", "second-person-semantically", "not-comparable",
+    "clitic", "misspelling", "formal", "informal", "second-person-semantically", "not-comparable", "possessor",
 )
 
 /** Senses with these labels are skipped when choosing the gloss. */
@@ -202,13 +202,12 @@ private fun renderVerb(head: String, sense: Sense, tags: List<String>): String? 
     return null
 }
 
-private fun renderNoun(head: String, sense: Sense, tags: List<String>, form: String, stepCase: String?): String? {
+private fun renderNoun(head: String, sense: Sense, tags: List<String>, form: String): String? {
     val possessive = tags.has("possessive")
     val person = personIndex(tags)
     if (possessive && person < 0) return null
     val many = if (possessive) tags.has("possessed-many") else tags.has("plural")
     val cases = tags.filter { it in CASE_TAGS }.toMutableList()
-    if (stepCase != null) cases.add(stepCase)
     if (cases.size > 1) return null
     val t = sense.t ?: emptyList()
     val uncountable = "uncountable" in t && "countable" !in t
@@ -241,15 +240,13 @@ private fun renderAdjective(head: String, tags: List<String>): String? {
  * English for one analysis of a search hit. `steps` are the suffix-stripper's steps; only a single
  * case ending on a noun is supported (házam + -ban → "in my house").
  */
-fun renderEnglish(lemma: Lemma, tags: List<String>, form: String, steps: List<Step> = emptyList()): String? {
-    if (steps.size > 1 || steps.any { it.tag == null }) return null
+fun renderEnglish(lemma: Lemma, tags: List<String>, form: String): String? {
     if (tags.any { it in BLOCKED }) return null
     val kind = lemma.pos.takeIf { it == "verb" || it == "noun" || it == "adj" } ?: return null
-    if (steps.isNotEmpty() && kind != "noun") return null
     val h = headOf(lemma, kind) ?: return null
     return when (kind) {
         "verb" -> renderVerb(h.head, h.sense, tags)
-        "noun" -> renderNoun(h.head, h.sense, tags, form, steps.firstOrNull()?.tag)
+        "noun" -> renderNoun(h.head, h.sense, tags, form)
         else -> renderAdjective(h.head, tags)
     }
 }

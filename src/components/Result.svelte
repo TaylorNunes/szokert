@@ -12,7 +12,7 @@
 
 <article class="entry">
   <WordHeader lemma={result.lemma} lemmaId={result.lemmaId} {query} {href} />
-  <Breakdown analyses={result.analyses} headword={result.lemma.w} searched={query} guessed={result.guessed} compact />
+  <Breakdown analyses={result.analyses} searched={query} guessed={result.guessed} compact />
   <Senses senses={result.lemma.s} highlight={result.sense} />
 </article>
 

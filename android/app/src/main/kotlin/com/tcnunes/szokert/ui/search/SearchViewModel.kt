@@ -59,6 +59,14 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         return withContext(Dispatchers.IO) { source.loadDefinitions(matches, 0, count) }
     }
 
+    /** Entries by id as plain result cards (the words of a Parts breakdown). */
+    suspend fun lemmaResults(ids: List<Int>): List<Result> {
+        val source = data.state.value.installed?.source ?: return emptyList()
+        return withContext(Dispatchers.IO) {
+            ids.mapNotNull { id -> source.lemma(id)?.let { Result(id, it, emptyList(), exact = true, guessed = false) } }
+        }
+    }
+
     /** Look up a word from elsewhere (a sentence, a token, a Try link): replaces the query. */
     fun lookUp(word: String) {
         query.value = word

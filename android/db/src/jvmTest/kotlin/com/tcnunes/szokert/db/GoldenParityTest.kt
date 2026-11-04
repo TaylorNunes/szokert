@@ -3,6 +3,7 @@ package com.tcnunes.szokert.db
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.ibm.icu.text.Collator
 import com.ibm.icu.util.ULocale
+import com.tcnunes.szokert.core.Analysis
 import com.tcnunes.szokert.core.FormList
 import com.tcnunes.szokert.core.Grid
 import com.tcnunes.szokert.core.Lang
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -82,6 +84,27 @@ class GoldenParityTest {
                         putJsonArray("partial") {
                             r.partial.forEach { p -> add(buildJsonArray { add(p.lemmaId); add(p.start); add(p.end) }) }
                         }
+                        val number = r.number
+                        if (number == null) put("number", JsonNull) else put("number", buildJsonObject {
+                            val c = number.card
+                            put("card", buildJsonObject {
+                                put("value", c.value)
+                                put("ordinal", c.ordinal)
+                                put("fromDigits", c.fromDigits)
+                                put("digits", c.digits)
+                                put("hungarian", c.hungarian)
+                                put("hungarianOrdinal", c.hungarianOrdinal)
+                                put("english", c.english)
+                                put("englishOrdinal", c.englishOrdinal)
+                                putJsonArray("parts") { c.parts.forEach { p -> add(buildJsonObject { put("text", p.text); put("value", p.value) }) } }
+                                c.ending?.let { put("ending", it) }
+                                putJsonArray("lastWords") { c.lastWords.forEach { add(it) } }
+                            })
+                            put("ending", number.ending?.let { analysisJson(it) } ?: JsonNull)
+                            put("english", number.english)
+                        })
+                        putJsonArray("parts") { r.parts.forEach { add(analysisJson(it)) } }
+                        put("partsFirst", r.partsFirst)
                         val table = first?.lemma?.t
                         if (first != null && table != null) {
                             put("tables", buildJsonObject {
@@ -126,14 +149,23 @@ class GoldenParityTest {
         put("exact", r.exact)
         put("guessed", r.guessed)
         put("sense", r.sense)
-        putJsonArray("analyses") {
-            for (a in r.analyses) add(buildJsonObject {
-                put("form", a.form)
-                putJsonArray("parts") { a.parts.forEach { p -> add(buildJsonArray { add(p.label); add(p.hint) }) } }
-                put("english", a.english)
+        putJsonArray("analyses") { r.analyses.forEach { add(analysisJson(it)) } }
+    }
+
+    private fun analysisJson(a: Analysis) = buildJsonObject {
+        putJsonArray("pieces") {
+            for (p in a.pieces) add(buildJsonArray {
+                add(p.kind.json); add(p.text); add(p.base); add(p.lemmaId); add(p.tag); add(p.label); add(p.hint); add(p.entry)
             })
         }
+        put("score", number(a.score))
+        put("source", a.source.json)
+        put("english", a.english)
+        if (a.trail == null) put("trail", JsonNull) else putJsonArray("trail") { a.trail!!.forEach { add(it) } }
     }
+
+    /** As JSON.stringify writes it: 0, not 0.0. */
+    private fun number(d: Double): JsonPrimitive = if (d == kotlin.math.floor(d) && kotlin.math.abs(d) < 1e15) JsonPrimitive(d.toLong()) else JsonPrimitive(d)
 
     private fun sectionJson(s: com.tcnunes.szokert.core.Section): JsonElement = when (s) {
         is Grid -> buildJsonObject {

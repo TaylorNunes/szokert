@@ -1,60 +1,204 @@
 {
- "stemmer": [
+ "morph": [
   {
-   "input": "könyveimben",
-   "candidates": [
+   "input": "magyarórám",
+   "analyses": [
     {
-     "stem": "könyveimbe",
-     "steps": [
+     "score": -8.079,
+     "source": "tables",
+     "pieces": [
       [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "könyveimb",
-     "steps": [
-      [
-       "en",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "könyveim",
-     "steps": [
-      [
-       "ben",
-       "inessive",
-       "in",
-       false,
-       "inessive"
-      ]
-     ]
-    },
-    {
-     "stem": "könyveim",
-     "steps": [
-      [
-       "be",
-       "illative",
-       "into",
-       false,
-       "illative"
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
       ],
       [
-       "n",
-       "superessive",
+       "word",
+       "órám",
+       null,
+       1,
+       1,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "score": -10.079,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "óra",
+       null,
+       1,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "m",
+       null,
+       null,
+       null,
+       "my",
+       "-m"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "magyarórámon",
+   "analyses": [
+    {
+     "score": -9.579,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "órám",
+       null,
+       1,
+       1,
+       null,
+       null
+      ],
+      [
+       "suffix",
        "on",
-       false,
-       "superessive"
+       null,
+       null,
+       null,
+       "superessive",
+       "-on"
+      ]
+     ]
+    },
+    {
+     "score": -11.579,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "óra",
+       null,
+       1,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "m",
+       null,
+       null,
+       null,
+       "my",
+       "-m"
+      ],
+      [
+       "suffix",
+       "on",
+       null,
+       null,
+       null,
+       "superessive",
+       "-on"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "magyarorám",
+   "analyses": [
+    {
+     "score": -8.779,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "órám",
+       null,
+       1,
+       1,
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "score": -10.779,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "magyar",
+       null,
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "óra",
+       null,
+       1,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "m",
+       null,
+       null,
+       null,
+       "my",
+       "-m"
       ]
      ]
     }
@@ -62,16 +206,28 @@
   },
   {
    "input": "házzal",
-   "candidates": [
+   "analyses": [
     {
-     "stem": "ház",
-     "steps": [
+     "score": -3.898,
+     "source": "rules",
+     "pieces": [
       [
-       "val",
+       "word",
+       "ház",
+       null,
+       2,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "zal",
+       null,
+       null,
+       null,
        "instrumental",
-       "with",
-       false,
-       "instrumental"
+       "-val"
       ]
      ]
     }
@@ -79,33 +235,57 @@
   },
   {
    "input": "busszal",
-   "candidates": [
+   "analyses": [
     {
-     "stem": "busz",
-     "steps": [
+     "score": -4.801,
+     "source": "rules",
+     "pieces": [
       [
-       "val",
+       "word",
+       "busz",
+       null,
+       11,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "szal",
+       null,
+       null,
+       null,
        "instrumental",
-       "with",
-       false,
-       "instrumental"
+       "-val"
       ]
      ]
     }
    ]
   },
   {
-   "input": "házzá",
-   "candidates": [
+   "input": "ággyal",
+   "analyses": [
     {
-     "stem": "ház",
-     "steps": [
+     "score": -4.541,
+     "source": "rules",
+     "pieces": [
       [
-       "vá",
-       "translative",
-       "into (becoming)",
-       false,
-       "translative"
+       "word",
+       "ágy",
+       null,
+       12,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "gyal",
+       null,
+       null,
+       null,
+       "instrumental",
+       "-val"
       ]
      ]
     }
@@ -113,164 +293,365 @@
   },
   {
    "input": "almát",
-   "candidates": [
+   "analyses": [
     {
-     "stem": "almá",
-     "steps": [
+     "score": -5.398,
+     "source": "rules",
+     "pieces": [
       [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ]
-     ]
-    },
-    {
-     "stem": "alma",
-     "steps": [
+       "word",
+       "alma",
+       null,
+       18,
+       0,
+       null,
+       null
+      ],
       [
+       "suffix",
        "t",
+       null,
+       null,
+       null,
        "accusative",
-       "direct object",
-       false,
-       "accusative"
+       "-t"
       ]
      ]
     }
    ]
   },
   {
-   "input": "kefében",
-   "candidates": [
+   "input": "almat",
+   "analyses": [
     {
-     "stem": "kefébe",
-     "steps": [
+     "score": -5.398,
+     "source": "rules",
+     "pieces": [
       [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "keféb",
-     "steps": [
-      [
-       "en",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "kefé",
-     "steps": [
-      [
-       "ben",
-       "inessive",
-       "in",
-       false,
-       "inessive"
-      ]
-     ]
-    },
-    {
-     "stem": "kefe",
-     "steps": [
-      [
-       "ben",
-       "inessive",
-       "in",
-       false,
-       "inessive"
-      ]
-     ]
-    },
-    {
-     "stem": "kefé",
-     "steps": [
-      [
-       "be",
-       "illative",
-       "into",
-       false,
-       "illative"
-      ],
-      [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "kefe",
-     "steps": [
-      [
-       "be",
-       "illative",
-       "into",
-       false,
-       "illative"
-      ],
-      [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "kef",
-     "steps": [
-      [
-       "é",
-       "-é",
-       "…'s (belonging to)",
-       false,
+       "word",
+       "alma",
+       null,
+       18,
+       0,
+       null,
        null
       ],
       [
-       "ben",
+       "suffix",
+       "t",
+       null,
+       null,
+       null,
+       "accusative",
+       "-t"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "házaimban",
+   "analyses": [
+    {
+     "score": -3.898,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "házaim",
+       null,
+       2,
+       3,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ban",
+       null,
+       null,
+       null,
        "inessive",
-       "in",
-       false,
-       "inessive"
+       "-ban"
       ]
      ]
     },
     {
-     "stem": "kef",
-     "steps": [
+     "score": -5.398,
+     "source": "rules",
+     "pieces": [
       [
-       "é",
-       "-é",
-       "…'s (belonging to)",
-       false,
+       "word",
+       "ház",
+       null,
+       2,
+       0,
+       null,
        null
       ],
       [
-       "be",
-       "illative",
-       "into",
-       false,
-       "illative"
+       "suffix",
+       "aim",
+       null,
+       null,
+       null,
+       "my (several)",
+       "-aim"
       ],
       [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
+       "suffix",
+       "ban",
+       null,
+       null,
+       null,
+       "inessive",
+       "-ban"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "kutyátlanság",
+   "analyses": [
+    {
+     "score": -5.954,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "kutya",
+       null,
+       3,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "tlan",
+       null,
+       null,
+       null,
+       "-talan",
+       "-tlan"
+      ],
+      [
+       "suffix",
+       "ság",
+       null,
+       null,
+       null,
+       "-ság",
+       "-ság"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "bizonytalanságainkról",
+   "analyses": [
+    {
+     "score": -5.403,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "bizonytalanságaink",
+       null,
+       10,
+       8,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
+      ]
+     ]
+    },
+    {
+     "score": -6.903,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "bizonytalanság",
+       null,
+       10,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "aink",
+       null,
+       null,
+       null,
+       "our (several)",
+       "-aink"
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
+      ]
+     ]
+    },
+    {
+     "score": -8.199,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "bizonytalan",
+       null,
+       9,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ság",
+       null,
+       null,
+       null,
+       "-ság",
+       "-ság"
+      ],
+      [
+       "suffix",
+       "aink",
+       null,
+       null,
+       null,
+       "our (several)",
+       "-aink"
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "bizonytalansagainkrol",
+   "analyses": [
+    {
+     "score": -6.103,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "bizonytalanságaink",
+       null,
+       10,
+       8,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
+      ]
+     ]
+    },
+    {
+     "score": -7.603,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "bizonytalanság",
+       null,
+       10,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "aink",
+       null,
+       null,
+       null,
+       "our (several)",
+       "-aink"
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
+      ]
+     ]
+    },
+    {
+     "score": -8.199,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "bizonytalan",
+       null,
+       9,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ság",
+       null,
+       null,
+       null,
+       "-ság",
+       "-ság"
+      ],
+      [
+       "suffix",
+       "aink",
+       null,
+       null,
+       null,
+       "our (several)",
+       "-aink"
+      ],
+      [
+       "suffix",
+       "ról",
+       null,
+       null,
+       null,
+       "delative",
+       "-ról"
       ]
      ]
     }
@@ -278,469 +659,395 @@
   },
   {
    "input": "megláttam",
-   "candidates": [
+   "analyses": [
     {
-     "stem": "láttam",
-     "steps": [
+     "score": -2.903,
+     "source": "tables",
+     "pieces": [
       [
+       "prefix",
        "meg",
+       null,
+       null,
+       null,
        "meg-",
-       "verbal prefix: completed action",
-       true,
+       "meg-"
+      ],
+      [
+       "word",
+       "láttam",
+       null,
+       4,
+       4,
+       null,
        null
       ]
      ]
-    }
-   ]
-  },
-  {
-   "input": "tudod-e",
-   "candidates": [
+    },
     {
-     "stem": "tudod",
-     "steps": [
+     "score": -4.403,
+     "source": "rules",
+     "pieces": [
       [
-       "e",
-       "question -e",
-       "whether …?",
-       false,
+       "prefix",
+       "meg",
+       null,
+       null,
+       null,
+       "meg-",
+       "meg-"
+      ],
+      [
+       "word",
+       "lát",
+       null,
+       4,
+       0,
+       null,
        null
+      ],
+      [
+       "suffix",
+       "tam",
+       null,
+       null,
+       null,
+       "past, I",
+       "-tam"
       ]
      ]
-    }
-   ]
-  },
-  {
-   "input": "barátaimmal",
-   "candidates": [
+    },
     {
-     "stem": "barátaim",
-     "steps": [
+     "score": -4.403,
+     "source": "rules",
+     "pieces": [
       [
-       "val",
-       "instrumental",
-       "with",
-       false,
-       "instrumental"
+       "prefix",
+       "meg",
+       null,
+       null,
+       null,
+       "meg-",
+       "meg-"
+      ],
+      [
+       "word",
+       "lát",
+       null,
+       4,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "tam",
+       null,
+       null,
+       null,
+       "past (definite), I",
+       "-tam"
       ]
      ]
-    }
-   ]
-  },
-  {
-   "input": "szépségét",
-   "candidates": [
+    },
     {
-     "stem": "szépségé",
-     "steps": [
+     "score": -6.403,
+     "source": "rules",
+     "pieces": [
       [
+       "prefix",
+       "meg",
+       null,
+       null,
+       null,
+       "meg-",
+       "meg-"
+      ],
+      [
+       "word",
+       "lát",
+       null,
+       4,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
        "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ]
-     ]
-    },
-    {
-     "stem": "szépsége",
-     "steps": [
-      [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ]
-     ]
-    },
-    {
-     "stem": "szépség",
-     "steps": [
-      [
-       "é",
-       "-é",
-       "…'s (belonging to)",
-       false,
-       null
+       null,
+       null,
+       null,
+       "past participle",
+       "-t"
       ],
       [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ]
-     ]
-    },
-    {
-     "stem": "szép",
-     "steps": [
-      [
-       "ség",
-       "-ság/-ség",
-       "-ness, abstract noun",
-       false,
-       null
-      ],
-      [
-       "é",
-       "-é",
-       "…'s (belonging to)",
-       false,
-       null
-      ],
-      [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
+       "suffix",
+       "am",
+       null,
+       null,
+       null,
+       "my",
+       "-am"
       ]
      ]
     }
    ]
   },
   {
-   "input": "otthontalan",
-   "candidates": [
+   "input": "elkapta",
+   "analyses": [
     {
-     "stem": "otthontala",
-     "steps": [
+     "score": -3.079,
+     "source": "tables",
+     "pieces": [
       [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ]
-     ]
-    },
-    {
-     "stem": "otthon",
-     "steps": [
-      [
-       "talan",
-       "-talan/-telen",
-       "without, -less",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "ottho",
-     "steps": [
-      [
-       "n",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ],
-      [
-       "talan",
-       "-talan/-telen",
-       "without, -less",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "otth",
-     "steps": [
-      [
-       "on",
-       "superessive",
-       "on",
-       false,
-       "superessive"
-      ],
-      [
-       "talan",
-       "-talan/-telen",
-       "without, -less",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "városbeli",
-   "candidates": [
-    {
-     "stem": "városbel",
-     "steps": [
-      [
-       "i",
-       "-i",
-       "of, from (adjective)",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "város",
-     "steps": [
-      [
-       "beli",
-       "-beli",
-       "in/of the …",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "váro",
-     "steps": [
-      [
-       "s",
-       "-s",
-       "having …, with …",
-       false,
-       null
-      ],
-      [
-       "beli",
-       "-beli",
-       "in/of the …",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "kanálnyi",
-   "candidates": [
-    {
-     "stem": "kanálny",
-     "steps": [
-      [
-       "i",
-       "-i",
-       "of, from (adjective)",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "kanál",
-     "steps": [
-      [
-       "nyi",
-       "-nyi",
-       "an amount of",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "ka",
-     "steps": [
-      [
-       "nál",
-       "adessive",
-       "at, by",
-       false,
-       "adessive"
-      ],
-      [
-       "nyi",
-       "-nyi",
-       "an amount of",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "Kovácsék",
-   "candidates": [
-    {
-     "stem": "kovács",
-     "steps": [
-      [
-       "ék",
-       "-ék",
-       "… and family/group",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "kovác",
-     "steps": [
-      [
-       "s",
-       "-s",
-       "having …, with …",
-       false,
-       null
-      ],
-      [
-       "ék",
-       "-ék",
-       "… and family/group",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "Péteré",
-   "candidates": [
-    {
-     "stem": "péter",
-     "steps": [
-      [
-       "é",
-       "-é",
-       "…'s (belonging to)",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "budapesti",
-   "candidates": [
-    {
-     "stem": "budapest",
-     "steps": [
-      [
-       "i",
-       "-i",
-       "of, from (adjective)",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "budapes",
-     "steps": [
-      [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ],
-      [
-       "i",
-       "-i",
-       "of, from (adjective)",
-       false,
-       null
-      ]
-     ]
-    },
-    {
-     "stem": "budape",
-     "steps": [
-      [
-       "s",
-       "-s",
-       "having …, with …",
-       false,
-       null
-      ],
-      [
-       "t",
-       "accusative",
-       "direct object",
-       false,
-       "accusative"
-      ],
-      [
-       "i",
-       "-i",
-       "of, from (adjective)",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "szemüveges",
-   "candidates": [
-    {
-     "stem": "szemüvege",
-     "steps": [
-      [
-       "s",
-       "-s",
-       "having …, with …",
-       false,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "elmentünk",
-   "candidates": [
-    {
-     "stem": "mentünk",
-     "steps": [
-      [
+       "prefix",
        "el",
+       null,
+       null,
+       null,
        "el-",
-       "verbal prefix: away; completed",
-       true,
+       "el-"
+      ],
+      [
+       "word",
+       "kapta",
+       null,
+       5,
+       5,
+       null,
        null
+      ]
+     ]
+    },
+    {
+     "score": -4.579,
+     "source": "rules",
+     "pieces": [
+      [
+       "prefix",
+       "el",
+       null,
+       null,
+       null,
+       "el-",
+       "el-"
+      ],
+      [
+       "word",
+       "kap",
+       null,
+       5,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ta",
+       null,
+       null,
+       null,
+       "past (definite), he/she",
+       "-ta"
+      ]
+     ]
+    },
+    {
+     "score": -7.079,
+     "source": "rules",
+     "pieces": [
+      [
+       "prefix",
+       "el",
+       null,
+       null,
+       null,
+       "el-",
+       "el-"
+      ],
+      [
+       "word",
+       "kap",
+       null,
+       5,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "t",
+       null,
+       null,
+       null,
+       "past participle",
+       "-t"
+      ],
+      [
+       "suffix",
+       "a",
+       null,
+       null,
+       null,
+       "his/her",
+       "-a"
       ]
      ]
     }
    ]
   },
   {
-   "input": "visszajöttek",
-   "candidates": [
+   "input": "megemlékezést",
+   "analyses": [
     {
-     "stem": "jöttek",
-     "steps": [
+     "score": -6.602,
+     "source": "tables",
+     "pieces": [
       [
-       "vissza",
-       "vissza-",
-       "verbal prefix: back",
-       true,
-       null
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "input": "meggyszörp",
-   "candidates": [
-    {
-     "stem": "gyszörp",
-     "steps": [
-      [
+       "prefix",
        "meg",
+       null,
+       null,
+       null,
        "meg-",
-       "verbal prefix: completed action",
-       true,
+       "meg-"
+      ],
+      [
+       "word",
+       "emlékezés",
+       null,
+       7,
+       9,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "t",
+       null,
+       null,
+       null,
+       "accusative",
+       "-t"
+      ]
+     ]
+    },
+    {
+     "score": -8.102,
+     "source": "rules",
+     "pieces": [
+      [
+       "prefix",
+       "meg",
+       null,
+       null,
+       null,
+       "meg-",
+       "meg-"
+      ],
+      [
+       "word",
+       "emlékez",
+       "emlékezik",
+       7,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "és",
+       null,
+       null,
+       null,
+       "-ás",
+       "-és"
+      ],
+      [
+       "suffix",
+       "t",
+       null,
+       null,
+       null,
+       "accusative",
+       "-t"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "felszarvazott",
+   "analyses": [
+    {
+     "score": -8.176,
+     "source": "rules",
+     "pieces": [
+      [
+       "prefix",
+       "fel",
+       null,
+       null,
+       null,
+       "fel-",
+       "fel-"
+      ],
+      [
+       "word",
+       "szarv",
+       null,
+       14,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "az",
+       null,
+       null,
+       null,
+       "-z",
+       "-az"
+      ],
+      [
+       "suffix",
+       "ott",
+       null,
+       null,
+       null,
+       "past, he/she",
+       "-ott"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "legszebb",
+   "analyses": [
+    {
+     "score": -3.301,
+     "source": "tables",
+     "pieces": [
+      [
+       "prefix",
+       "leg",
+       null,
+       null,
+       null,
+       "leg-",
+       "leg-"
+      ],
+      [
+       "word",
+       "szebb",
+       null,
+       8,
+       7,
+       null,
        null
       ]
      ]
@@ -748,50 +1055,1472 @@
    ]
   },
   {
-   "input": "asszonnyal",
-   "candidates": [
+   "input": "legszebbek",
+   "analyses": [
     {
-     "stem": "asszony",
-     "steps": [
+     "score": -3.801,
+     "source": "tables",
+     "pieces": [
       [
-       "val",
+       "word",
+       "legszebb",
+       null,
+       8,
+       6,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ek",
+       null,
+       null,
+       null,
+       "plural",
+       "-ek"
+      ]
+     ]
+    },
+    {
+     "score": -4.801,
+     "source": "tables",
+     "pieces": [
+      [
+       "prefix",
+       "leg",
+       null,
+       null,
+       null,
+       "leg-",
+       "leg-"
+      ],
+      [
+       "word",
+       "szebb",
+       null,
+       8,
+       7,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ek",
+       null,
+       null,
+       null,
+       "plural",
+       "-ek"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "unokámmal",
+   "analyses": [
+    {
+     "score": -6.977,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "unoka",
+       null,
+       13,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "m",
+       null,
+       null,
+       null,
+       "my",
+       "-m"
+      ],
+      [
+       "suffix",
+       "mal",
+       null,
+       null,
+       null,
        "instrumental",
-       "with",
-       false,
-       "instrumental"
+       "-val"
       ]
      ]
     }
    ]
   },
   {
-   "input": "hosszabbá",
-   "candidates": [
+   "input": "almafa",
+   "analyses": [
     {
-     "stem": "hosszab",
-     "steps": [
+     "score": -12.074,
+     "source": "rules",
+     "pieces": [
       [
-       "vá",
-       "translative",
-       "into (becoming)",
-       false,
-       "translative"
+       "word",
+       "alma",
+       null,
+       18,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "fa",
+       null,
+       19,
+       0,
+       null,
+       null
       ]
      ]
     }
    ]
   },
   {
-   "input": "ab",
-   "candidates": []
+   "input": "almafát",
+   "analyses": [
+    {
+     "score": -14.074,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "alma",
+       null,
+       18,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "fa",
+       null,
+       19,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "t",
+       null,
+       null,
+       null,
+       "accusative",
+       "-t"
+      ]
+     ]
+    }
+   ]
   },
   {
-   "input": "a",
-   "candidates": []
+   "input": "hagyma",
+   "analyses": []
   },
   {
-   "input": "ő",
-   "candidates": []
+   "input": "beszél",
+   "analyses": []
+  },
+  {
+   "input": "nyugat",
+   "analyses": []
+  },
+  {
+   "input": "teker",
+   "analyses": []
+  },
+  {
+   "input": "Vegasban",
+   "analyses": [
+    {
+     "score": -11.7,
+     "source": "unknown",
+     "pieces": [
+      [
+       "unknown",
+       "vegas",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ban",
+       null,
+       null,
+       null,
+       "inessive",
+       "-ban"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "vegasban",
+   "analyses": [
+    {
+     "score": -11.7,
+     "source": "unknown",
+     "pieces": [
+      [
+       "unknown",
+       "vegas",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ban",
+       null,
+       null,
+       null,
+       "inessive",
+       "-ban"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "yorkban",
+   "analyses": [
+    {
+     "score": -11.7,
+     "source": "unknown",
+     "pieces": [
+      [
+       "unknown",
+       "york",
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ban",
+       null,
+       null,
+       null,
+       "inessive",
+       "-ban"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "figyelmes",
+   "analyses": [
+    {
+     "score": -5.204,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "figyelm",
+       "figyelem",
+       26,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "es",
+       null,
+       null,
+       null,
+       "-s",
+       "-es"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "öltöző",
+   "analyses": [
+    {
+     "score": -5.845,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "öltöz",
+       "öltözik",
+       27,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "ő",
+       null,
+       null,
+       null,
+       "-ó",
+       "-ő"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "korszak",
+   "analyses": [
+    {
+     "score": -9.799,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "kor",
+       null,
+       29,
+       0,
+       null,
+       null
+      ],
+      [
+       "word",
+       "szak",
+       null,
+       31,
+       0,
+       null,
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "szandál",
+   "analyses": []
+  },
+  {
+   "input": "lovakat",
+   "analyses": [
+    {
+     "score": -4.755,
+     "source": "tables",
+     "pieces": [
+      [
+       "word",
+       "lovak",
+       null,
+       21,
+       10,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "at",
+       null,
+       null,
+       null,
+       "accusative",
+       "-at"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "input": "kutya",
+   "analyses": []
+  },
+  {
+   "input": "ház",
+   "analyses": []
+  },
+  {
+   "input": "x",
+   "analyses": []
+  },
+  {
+   "input": "",
+   "analyses": []
+  },
+  {
+   "input": "házzá",
+   "analyses": [
+    {
+     "score": -3.898,
+     "source": "rules",
+     "pieces": [
+      [
+       "word",
+       "ház",
+       null,
+       2,
+       0,
+       null,
+       null
+      ],
+      [
+       "suffix",
+       "zá",
+       null,
+       null,
+       null,
+       "translative",
+       "-vá"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "tableSplits": [
+  {
+   "form": "órám",
+   "lemmaId": 1,
+   "pieces": [
+    [
+     [
+      "word",
+      "óra",
+      null
+     ],
+     [
+      "suffix",
+      "m",
+      "my"
+     ]
+    ]
+   ]
+  },
+  {
+   "form": "házat",
+   "lemmaId": 2,
+   "pieces": [
+    [
+     [
+      "word",
+      "ház",
+      null
+     ],
+     [
+      "suffix",
+      "at",
+      "accusative"
+     ]
+    ]
+   ]
+  },
+  {
+   "form": "házaim",
+   "lemmaId": 2,
+   "pieces": [
+    [
+     [
+      "word",
+      "ház",
+      null
+     ],
+     [
+      "suffix",
+      "aim",
+      "my (several)"
+     ]
+    ]
+   ]
+  },
+  {
+   "form": "láttam",
+   "lemmaId": 4,
+   "pieces": [
+    [
+     [
+      "word",
+      "lát",
+      null
+     ],
+     [
+      "suffix",
+      "tam",
+      "past, I"
+     ]
+    ],
+    [
+     [
+      "word",
+      "lát",
+      null
+     ],
+     [
+      "suffix",
+      "tam",
+      "past (definite), I"
+     ]
+    ],
+    [
+     [
+      "word",
+      "lát",
+      null
+     ],
+     [
+      "suffix",
+      "t",
+      "past participle"
+     ],
+     [
+      "suffix",
+      "am",
+      "my"
+     ]
+    ]
+   ]
+  },
+  {
+   "form": "kapta",
+   "lemmaId": 5,
+   "pieces": [
+    [
+     [
+      "word",
+      "kap",
+      null
+     ],
+     [
+      "suffix",
+      "ta",
+      "past (definite), he/she"
+     ]
+    ],
+    [
+     [
+      "word",
+      "kap",
+      null
+     ],
+     [
+      "suffix",
+      "t",
+      "past participle"
+     ],
+     [
+      "suffix",
+      "a",
+      "his/her"
+     ]
+    ]
+   ]
+  },
+  {
+   "form": "lovak",
+   "lemmaId": 21,
+   "pieces": []
+  }
+ ],
+ "numbers": [
+  {
+   "input": "1160",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "1 160",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "1.160",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "5.",
+   "output": {
+    "value": 5,
+    "ordinal": true,
+    "fromDigits": true,
+    "digits": "5",
+    "hungarian": "öt",
+    "hungarianOrdinal": "ötödik",
+    "english": "five",
+    "englishOrdinal": "fifth",
+    "parts": [
+     {
+      "text": "öt",
+      "value": 5
+     }
+    ],
+    "lastWords": [
+     "ötödik"
+    ]
+   }
+  },
+  {
+   "input": "1160.",
+   "output": {
+    "value": 1160,
+    "ordinal": true,
+    "fromDigits": true,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvanadik",
+     "ezerszázhatvanadik"
+    ]
+   }
+  },
+  {
+   "input": "1160-ban",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "ending": "ban",
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "0",
+   "output": {
+    "value": 0,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "0",
+    "hungarian": "nulla",
+    "hungarianOrdinal": "nulladik",
+    "english": "zero",
+    "englishOrdinal": "zeroth",
+    "parts": [
+     {
+      "text": "nulla",
+      "value": 0
+     }
+    ],
+    "lastWords": [
+     "nulla"
+    ]
+   }
+  },
+  {
+   "input": "2000",
+   "output": {
+    "value": 2000,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "2000",
+    "hungarian": "kétezer",
+    "hungarianOrdinal": "kétezredik",
+    "english": "two thousand",
+    "englishOrdinal": "two thousandth",
+    "parts": [
+     {
+      "text": "kétezer",
+      "value": 2000
+     }
+    ],
+    "lastWords": [
+     "ezer",
+     "kétezer"
+    ]
+   }
+  },
+  {
+   "input": "2001",
+   "output": {
+    "value": 2001,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "2001",
+    "hungarian": "kétezer-egy",
+    "hungarianOrdinal": "kétezer-egyedik",
+    "english": "two thousand one",
+    "englishOrdinal": "two thousand first",
+    "parts": [
+     {
+      "text": "kétezer",
+      "value": 2000
+     },
+     {
+      "text": "egy",
+      "value": 1
+     }
+    ],
+    "lastWords": [
+     "egy"
+    ]
+   }
+  },
+  {
+   "input": "2016",
+   "output": {
+    "value": 2016,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "2016",
+    "hungarian": "kétezer-tizenhat",
+    "hungarianOrdinal": "kétezer-tizenhatodik",
+    "english": "two thousand sixteen",
+    "englishOrdinal": "two thousand sixteenth",
+    "parts": [
+     {
+      "text": "kétezer",
+      "value": 2000
+     },
+     {
+      "text": "tizenhat",
+      "value": 16
+     }
+    ],
+    "lastWords": [
+     "hat",
+     "tizenhat"
+    ]
+   }
+  },
+  {
+   "input": "1000000",
+   "output": {
+    "value": 1000000,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1 000 000",
+    "hungarian": "egymillió",
+    "hungarianOrdinal": "egymilliomodik",
+    "english": "one million",
+    "englishOrdinal": "one millionth",
+    "parts": [
+     {
+      "text": "egymillió",
+      "value": 1000000
+     }
+    ],
+    "lastWords": [
+     "millió",
+     "egymillió"
+    ]
+   }
+  },
+  {
+   "input": "1234567",
+   "output": {
+    "value": 1234567,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "1 234 567",
+    "hungarian": "egymillió-kétszázharmincnégyezer-ötszázhatvanhét",
+    "hungarianOrdinal": "egymillió-kétszázharmincnégyezer-ötszázhatvanhetedik",
+    "english": "one million two hundred thirty-four thousand five hundred sixty-seven",
+    "englishOrdinal": "one million two hundred thirty-four thousand five hundred sixty-seventh",
+    "parts": [
+     {
+      "text": "egymillió",
+      "value": 1000000
+     },
+     {
+      "text": "kétszázharmincnégyezer",
+      "value": 234000
+     },
+     {
+      "text": "ötszáz",
+      "value": 500
+     },
+     {
+      "text": "hatvanhét",
+      "value": 67
+     }
+    ],
+    "lastWords": [
+     "hét",
+     "ötszázhatvanhét"
+    ]
+   }
+  },
+  {
+   "input": "999999999999",
+   "output": {
+    "value": 999999999999,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "999 999 999 999",
+    "hungarian": "kilencszázkilencvenkilencmilliárd-kilencszázkilencvenkilencmillió-kilencszázkilencvenkilencezer-kilencszázkilencvenkilenc",
+    "hungarianOrdinal": "kilencszázkilencvenkilencmilliárd-kilencszázkilencvenkilencmillió-kilencszázkilencvenkilencezer-kilencszázkilencvenkilencedik",
+    "english": "nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine",
+    "englishOrdinal": "nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-ninth",
+    "parts": [
+     {
+      "text": "kilencszázkilencvenkilencmilliárd",
+      "value": 999000000000
+     },
+     {
+      "text": "kilencszázkilencvenkilencmillió",
+      "value": 999000000
+     },
+     {
+      "text": "kilencszázkilencvenkilencezer",
+      "value": 999000
+     },
+     {
+      "text": "kilencszáz",
+      "value": 900
+     },
+     {
+      "text": "kilencvenkilenc",
+      "value": 99
+     }
+    ],
+    "lastWords": [
+     "kilenc",
+     "kilencszázkilencvenkilenc"
+    ]
+   }
+  },
+  {
+   "input": "1000000000000",
+   "output": null
+  },
+  {
+   "input": "12",
+   "output": {
+    "value": 12,
+    "ordinal": false,
+    "fromDigits": true,
+    "digits": "12",
+    "hungarian": "tizenkettő",
+    "hungarianOrdinal": "tizenkettedik",
+    "english": "twelve",
+    "englishOrdinal": "twelfth",
+    "parts": [
+     {
+      "text": "tizenkettő",
+      "value": 12
+     }
+    ],
+    "lastWords": [
+     "kettő",
+     "tizenkettő"
+    ]
+   }
+  },
+  {
+   "input": "ezerszazhatvan",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "ezerszázhatvan",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "ezerszázhatvanban",
+   "output": {
+    "value": 1160,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "ending": "ban",
+    "lastWords": [
+     "hatvan",
+     "ezerszázhatvan"
+    ]
+   }
+  },
+  {
+   "input": "ezerszázhatvanadik",
+   "output": {
+    "value": 1160,
+    "ordinal": true,
+    "fromDigits": false,
+    "digits": "1160",
+    "hungarian": "ezerszázhatvan",
+    "hungarianOrdinal": "ezerszázhatvanadik",
+    "english": "one thousand one hundred sixty",
+    "englishOrdinal": "one thousand one hundred sixtieth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     },
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "hatvan",
+      "value": 60
+     }
+    ],
+    "lastWords": [
+     "hatvanadik",
+     "ezerszázhatvanadik"
+    ]
+   }
+  },
+  {
+   "input": "kétezer-tizenhat",
+   "output": {
+    "value": 2016,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "2016",
+    "hungarian": "kétezer-tizenhat",
+    "hungarianOrdinal": "kétezer-tizenhatodik",
+    "english": "two thousand sixteen",
+    "englishOrdinal": "two thousand sixteenth",
+    "parts": [
+     {
+      "text": "kétezer",
+      "value": 2000
+     },
+     {
+      "text": "tizenhat",
+      "value": 16
+     }
+    ],
+    "lastWords": [
+     "hat",
+     "tizenhat"
+    ]
+   }
+  },
+  {
+   "input": "kétezertizenhat",
+   "output": {
+    "value": 2016,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "2016",
+    "hungarian": "kétezer-tizenhat",
+    "hungarianOrdinal": "kétezer-tizenhatodik",
+    "english": "two thousand sixteen",
+    "englishOrdinal": "two thousand sixteenth",
+    "parts": [
+     {
+      "text": "kétezer",
+      "value": 2000
+     },
+     {
+      "text": "tizenhat",
+      "value": 16
+     }
+    ],
+    "lastWords": [
+     "hat",
+     "tizenhat"
+    ]
+   }
+  },
+  {
+   "input": "egyezer",
+   "output": {
+    "value": 1000,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "1000",
+    "hungarian": "ezer",
+    "hungarianOrdinal": "ezredik",
+    "english": "one thousand",
+    "englishOrdinal": "one thousandth",
+    "parts": [
+     {
+      "text": "ezer",
+      "value": 1000
+     }
+    ],
+    "lastWords": [
+     "ezer"
+    ]
+   }
+  },
+  {
+   "input": "huszonkettő",
+   "output": {
+    "value": 22,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "22",
+    "hungarian": "huszonkettő",
+    "hungarianOrdinal": "huszonkettedik",
+    "english": "twenty-two",
+    "englishOrdinal": "twenty-second",
+    "parts": [
+     {
+      "text": "huszonkettő",
+      "value": 22
+     }
+    ],
+    "lastWords": [
+     "kettő",
+     "huszonkettő"
+    ]
+   }
+  },
+  {
+   "input": "huszonkét",
+   "output": {
+    "value": 22,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "22",
+    "hungarian": "huszonkettő",
+    "hungarianOrdinal": "huszonkettedik",
+    "english": "twenty-two",
+    "englishOrdinal": "twenty-second",
+    "parts": [
+     {
+      "text": "huszonkettő",
+      "value": 22
+     }
+    ],
+    "lastWords": [
+     "kettő",
+     "huszonkettő"
+    ]
+   }
+  },
+  {
+   "input": "huszonkettedik",
+   "output": {
+    "value": 22,
+    "ordinal": true,
+    "fromDigits": false,
+    "digits": "22",
+    "hungarian": "huszonkettő",
+    "hungarianOrdinal": "huszonkettedik",
+    "english": "twenty-two",
+    "englishOrdinal": "twenty-second",
+    "parts": [
+     {
+      "text": "huszonkettő",
+      "value": 22
+     }
+    ],
+    "lastWords": [
+     "kettedik",
+     "huszonkettedik"
+    ]
+   }
+  },
+  {
+   "input": "tizenegyedik",
+   "output": {
+    "value": 11,
+    "ordinal": true,
+    "fromDigits": false,
+    "digits": "11",
+    "hungarian": "tizenegy",
+    "hungarianOrdinal": "tizenegyedik",
+    "english": "eleven",
+    "englishOrdinal": "eleventh",
+    "parts": [
+     {
+      "text": "tizenegy",
+      "value": 11
+     }
+    ],
+    "lastWords": [
+     "egyedik",
+     "tizenegyedik"
+    ]
+   }
+  },
+  {
+   "input": "százegy",
+   "output": {
+    "value": 101,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "101",
+    "hungarian": "százegy",
+    "hungarianOrdinal": "százegyedik",
+    "english": "one hundred one",
+    "englishOrdinal": "one hundred first",
+    "parts": [
+     {
+      "text": "száz",
+      "value": 100
+     },
+     {
+      "text": "egy",
+      "value": 1
+     }
+    ],
+    "lastWords": [
+     "egy",
+     "százegy"
+    ]
+   }
+  },
+  {
+   "input": "kétszázharmincnégy",
+   "output": {
+    "value": 234,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "234",
+    "hungarian": "kétszázharmincnégy",
+    "hungarianOrdinal": "kétszázharmincnegyedik",
+    "english": "two hundred thirty-four",
+    "englishOrdinal": "two hundred thirty-fourth",
+    "parts": [
+     {
+      "text": "kétszáz",
+      "value": 200
+     },
+     {
+      "text": "harmincnégy",
+      "value": 34
+     }
+    ],
+    "lastWords": [
+     "négy",
+     "kétszázharmincnégy"
+    ]
+   }
+  },
+  {
+   "input": "hárommillió-ötszázezer",
+   "output": {
+    "value": 3500000,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "3 500 000",
+    "hungarian": "hárommillió-ötszázezer",
+    "hungarianOrdinal": "hárommillió-ötszázezredik",
+    "english": "three million five hundred thousand",
+    "englishOrdinal": "three million five hundred thousandth",
+    "parts": [
+     {
+      "text": "hárommillió",
+      "value": 3000000
+     },
+     {
+      "text": "ötszázezer",
+      "value": 500000
+     }
+    ],
+    "lastWords": [
+     "ezer",
+     "ötszázezer"
+    ]
+   }
+  },
+  {
+   "input": "egymillió",
+   "output": {
+    "value": 1000000,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "1 000 000",
+    "hungarian": "egymillió",
+    "hungarianOrdinal": "egymilliomodik",
+    "english": "one million",
+    "englishOrdinal": "one millionth",
+    "parts": [
+     {
+      "text": "egymillió",
+      "value": 1000000
+     }
+    ],
+    "lastWords": [
+     "millió",
+     "egymillió"
+    ]
+   }
+  },
+  {
+   "input": "hat",
+   "output": null
+  },
+  {
+   "input": "száz",
+   "output": null
+  },
+  {
+   "input": "első",
+   "output": null
+  },
+  {
+   "input": "második",
+   "output": null
+  },
+  {
+   "input": "hathat",
+   "output": null
+  },
+  {
+   "input": "tizen",
+   "output": null
+  },
+  {
+   "input": "tizenhatos",
+   "output": {
+    "value": 16,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "16",
+    "hungarian": "tizenhat",
+    "hungarianOrdinal": "tizenhatodik",
+    "english": "sixteen",
+    "englishOrdinal": "sixteenth",
+    "parts": [
+     {
+      "text": "tizenhat",
+      "value": 16
+     }
+    ],
+    "ending": "os",
+    "lastWords": [
+     "hat",
+     "tizenhat"
+    ]
+   }
+  },
+  {
+   "input": "százalék",
+   "output": null
+  },
+  {
+   "input": "ezerszer",
+   "output": null
+  },
+  {
+   "input": "ötödikén",
+   "output": null
+  },
+  {
+   "input": "kettőszáz",
+   "output": {
+    "value": 200,
+    "ordinal": false,
+    "fromDigits": false,
+    "digits": "200",
+    "hungarian": "kétszáz",
+    "hungarianOrdinal": "kétszázadik",
+    "english": "two hundred",
+    "englishOrdinal": "two hundredth",
+    "parts": [
+     {
+      "text": "kétszáz",
+      "value": 200
+     }
+    ],
+    "lastWords": [
+     "száz",
+     "kétszáz"
+    ]
+   }
+  },
+  {
+   "input": "nulla",
+   "output": null
+  },
+  {
+   "input": "nullaegy",
+   "output": null
   }
  ],
  "deinflect": [
@@ -18554,131 +20283,60 @@
    ]
   }
  ],
- "renderSteps": [
+ "renderTags": [
   {
    "lemma": 9,
-   "tags": "first-person possessed-single possessive singular",
+   "tags": "first-person possessed-single possessive singular inessive",
    "form": "házam",
-   "steps": [
-    {
-     "piece": "ban",
-     "part": {
-      "label": "inessive",
-      "hint": ""
-     },
-     "tag": "inessive"
-    }
-   ],
    "output": "in my house"
   },
   {
    "lemma": 9,
-   "tags": "first-person possessed-many possessive singular",
+   "tags": "first-person possessed-many possessive singular sublative",
    "form": "házaim",
-   "steps": [
-    {
-     "piece": "ra",
-     "part": {
-      "label": "sublative",
-      "hint": ""
-     },
-     "tag": "sublative"
-    }
-   ],
    "output": "onto my houses"
   },
   {
    "lemma": 9,
-   "tags": "",
+   "tags": "causal-final",
    "form": "ház",
-   "steps": [
-    {
-     "piece": "ért",
-     "part": {
-      "label": "causal-final",
-      "hint": ""
-     },
-     "tag": "causal-final"
-    }
-   ],
    "output": "for the house"
   },
   {
    "lemma": 13,
-   "tags": "",
+   "tags": "translative",
    "form": "zene",
-   "steps": [
-    {
-     "piece": "vé",
-     "part": {
-      "label": "translative",
-      "hint": ""
-     },
-     "tag": "translative"
-    }
-   ],
    "output": "becoming music"
   },
   {
    "lemma": 9,
-   "tags": "inessive singular",
+   "tags": "inessive singular sublative",
    "form": "házban",
-   "steps": [
-    {
-     "piece": "ra",
-     "part": {
-      "label": "sublative",
-      "hint": ""
-     },
-     "tag": "sublative"
-    }
-   ],
    "output": null
   },
   {
    "lemma": 9,
-   "tags": "",
+   "tags": "possessor",
    "form": "ház",
-   "steps": [
-    {
-     "piece": "ság",
-     "part": {
-      "label": "-ság/-ség"
-     }
-    }
-   ],
    "output": null
   },
   {
    "lemma": 0,
-   "tags": "definite first-person indicative past singular",
-   "form": "láttam",
-   "steps": [
-    {
-     "piece": "meg",
-     "part": {
-      "label": "meg-"
-     },
-     "prefix": true
-    }
-   ],
+   "tags": "indicative past indefinite first-person singular",
+   "form": "lát",
+   "output": "I saw"
+  },
+  {
+   "lemma": 14,
+   "tags": "superessive",
+   "form": "nagy",
    "output": null
   },
   {
    "lemma": 14,
-   "tags": "",
+   "tags": "comparative",
    "form": "nagy",
-   "steps": [
-    {
-     "piece": "on",
-     "part": {
-      "label": "superessive",
-      "hint": ""
-     },
-     "tag": "superessive"
-    }
-   ],
-   "output": null
+   "output": "bigger"
   }
  ]
 }

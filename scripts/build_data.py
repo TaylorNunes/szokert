@@ -440,6 +440,81 @@ def download(cache: Path) -> None:
 
 # --------------------------------------------------------------------------- Kaikki
 
+ETYMOLOGY_TEMPLATES = {'compound', 'com', 'af', 'affix', 'suffix', 'prefix'}
+ETYMOLOGY_NOTE_RE = re.compile(r'<[^>]*>|#.*')
+
+
+def etymology_parts(entry: dict) -> list[str] | None:
+    """The parts a word is built from, per its first Hungarian compound/affix etymology template.
+
+    kerékpár → ['kerék', 'pár'], szépség → ['szép', '-ség']. The {{suffix}} and {{prefix}} templates
+    leave out the hyphens, so they are added back. None when there is no such template.
+    """
+    for t in entry.get('etymology_templates') or []:
+        name = t.get('name')
+        args = t.get('args') or {}
+        if name not in ETYMOLOGY_TEMPLATES or args.get('1') != 'hu':
+            continue
+        parts = []
+        for i in range(2, 12):
+            p = args.get(str(i))
+            if p is None:
+                break
+            parts.append(ETYMOLOGY_NOTE_RE.sub('', p).strip())
+        if len(parts) < 2 or any(not p or ' ' in p or p == '-' for p in parts):
+            continue
+        if name == 'suffix':
+            parts = parts[:1] + [p if p.startswith('-') else '-' + p for p in parts[1:]]
+        elif name == 'prefix':
+            parts = [p if p.endswith('-') else p + '-' for p in parts[:-1]] + parts[-1:]
+        return parts
+    return None
+
+
+def resolve_parts(lemmas: list[dict], by_word: dict[str, list[int]]) -> int:
+    """Turn each lemma's etymology parts into c: [[word, lemma id or -1], …]; returns how many got them.
+
+    A part links to the entry with that headword, preferring one that isn't a name, then the most
+    common (frequency rank), then the lowest id. Needs the ranks, so it runs after ranking.
+    """
+    count = 0
+    for lid, l in enumerate(lemmas):
+        parts = l.pop('parts', None)
+        if not parts:
+            continue
+        resolved = []
+        for part in parts:
+            ids = [i for i in by_word.get(part, []) if i != lid]
+            ids.sort(key=lambda i: (lemmas[i]['pos'] == 'name', lemmas[i].get('fr') or 10**9, i))
+            resolved.append([part, ids[0] if ids else -1])
+        l['c'] = resolved
+        count += 1
+    return count
+
+
+# Entries that never count as one word of a compound: names, abbreviations, letters and the like.
+# They match short pieces of almost any word (nyugat = ny "W" + ugat). See src/lib/morph.ts.
+NO_PART_POS = {'name'}
+NO_PART_GLOSS_RE = re.compile(
+    r'abbreviation|initialism|acronym|symbol|name of the latin|syllable used in solf|semitone|'
+    r'a village|a town|a city|a river|given name|surname|diminutive of the (?:male|female)|letter of the',
+    re.IGNORECASE)
+INFO_NO_PART = 1
+
+
+def lemma_info(lemmas: list[dict]) -> dict:
+    """lemmainfo.json: per lemma id [part-of-speech index, frequency rank or 0, flags], for the word analyser."""
+    pos_names = sorted({l['pos'] for l in lemmas})
+    index = {p: i for i, p in enumerate(pos_names)}
+    rows = []
+    for l in lemmas:
+        flags = 0
+        if l['pos'] in NO_PART_POS or NO_PART_GLOSS_RE.search(l['s'][0]['g']):
+            flags |= INFO_NO_PART
+        rows.append([index[l['pos']], l.get('fr') or 0, flags])
+    return {'pos': pos_names, 'rows': rows}
+
+
 def read_kaikki(path: Path, limit: int | None):
     """Return (lemmas, form_of_links, stats).
 
@@ -494,7 +569,11 @@ def read_kaikki(path: Path, limit: int | None):
             forms = d.get('forms', [])
             table = parse_conjugation(forms) + parse_other_forms(forms)
             ipa = next((x['ipa'] for x in d.get('sounds', []) if x.get('ipa')), None)
-            lemmas.append({'w': word, 'pos': pos, 'ipa': ipa, 's': senses, 'forms': table})
+            lemma = {'w': word, 'pos': pos, 'ipa': ipa, 's': senses, 'forms': table}
+            parts = etymology_parts(d)
+            if parts:
+                lemma['parts'] = parts
+            lemmas.append(lemma)
     return lemmas, links
 
 
@@ -725,6 +804,9 @@ def build(args) -> None:
         lemmas[lid]['fr'] = rank
     print(f'  {len(freq)} lemmas ranked')
 
+    with_parts = resolve_parts(lemmas, by_word)
+    print(f'  {with_parts} lemmas list the parts they are built from')
+
     report_missing_glossary(lemmas)
     english = build_english_index(lemmas, freq)
     print(f'  {len(english)} English terms')
@@ -937,7 +1019,8 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english, words, starts, meta: dict) -> None:
+def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english, words, starts, info: dict,
+                 meta: dict) -> None:
     """The same data as the JSON shards, as one SQLite database for the Android app.
 
     Rows keep the order the web app sees them in (the ord columns), since search ranking depends
@@ -967,6 +1050,7 @@ def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english,
         CREATE TABLE heads(key TEXT NOT NULL, lemma_id INTEGER NOT NULL, rkey TEXT NOT NULL,
                            word TEXT NOT NULL, pos TEXT NOT NULL, rank INTEGER NOT NULL,
                            gloss TEXT NOT NULL, PRIMARY KEY(key, lemma_id)) WITHOUT ROWID;
+        CREATE TABLE info(id INTEGER PRIMARY KEY, pos TEXT NOT NULL, rank INTEGER NOT NULL, flags INTEGER NOT NULL);
     """)
     dumps = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
     db.executemany('INSERT INTO meta VALUES (?, ?)', [(k, str(v)) for k, v in meta.items()])
@@ -988,6 +1072,8 @@ def write_sqlite(path: Path, lemmas, folded: dict[str, list], tag_list, english,
     db.executemany('INSERT INTO heads VALUES (?, ?, ?, ?, ?, ?, ?)',
                    ((key, lid, key[::-1], w, pos, rank, gloss)
                     for key, rows in starts.items() for w, lid, pos, rank, gloss in rows))
+    db.executemany('INSERT INTO info VALUES (?, ?, ?, ?)',
+                   ((lid, info['pos'][p], rank, flags) for lid, (p, rank, flags) in enumerate(info['rows'])))
     db.executescript("""
         CREATE INDEX lemmas_w ON lemmas(w);
         CREATE INDEX heads_rkey ON heads(rkey);
@@ -1039,6 +1125,8 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, words,
     for n, rec in shards.items():
         dump(staging / 'lemmas' / f'{n}.json', rec)
     dump(staging / 'tags.json', tag_list)
+    info = lemma_info(lemmas)
+    dump(staging / 'lemmainfo.json', info)
 
     # Content-addressed version so unchanged data keeps its cache.
     h = hashlib.sha256()
@@ -1056,7 +1144,7 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, words,
     print('Writing the SQLite database…')
     built = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     raw_db = out_root / version / 'szokert.db'
-    write_sqlite(raw_db, lemmas, folded, tag_list, english, words, heads[0],
+    write_sqlite(raw_db, lemmas, folded, tag_list, english, words, heads[0], info,
                  {'version': version, 'built': built, 'lemmaCount': len(lemmas), 'formCount': len(form_entries)})
     database = compress_database(raw_db, DB_SCHEMA, version)
 
@@ -1078,6 +1166,8 @@ def write_output(out_root: Path, lemmas, form_entries, tag_list, english, words,
         'wordShards': word_keys,
         'startShards': start_keys,
         'endShards': end_keys,
+        'lemmaInfo': 'lemmainfo.json',
+        'lemmaPartsCount': sum(1 for l in lemmas if l.get('c')),
         'bytes': total,
         'databases': [database],
         'sources': {

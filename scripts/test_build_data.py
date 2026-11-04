@@ -110,6 +110,49 @@ class WordIndexTest(unittest.TestCase):
         self.assertNotIn('letter', index)
 
 
+class EtymologyPartsTest(unittest.TestCase):
+    def parts(self, name, args):
+        return bd.etymology_parts({'etymology_templates': [{'name': name, 'args': {'1': 'hu', **args}}]})
+
+    def test_templates_give_parts_with_hyphens_restored(self):
+        self.assertEqual(self.parts('compound', {'2': 'kerék', '3': 'pár<t:pair>'}), ['kerék', 'pár'])
+        self.assertEqual(self.parts('af', {'2': 'vár#Hungarian:_castle', '3': '-as'}), ['vár', '-as'])
+        self.assertEqual(self.parts('suffix', {'2': 'albán', '3': 'ia'}), ['albán', '-ia'])
+        self.assertEqual(self.parts('prefix', {'2': 'leg', '3': 'felső'}), ['leg-', 'felső'])
+
+    def test_unusable_templates_are_skipped(self):
+        self.assertIsNone(self.parts('compound', {'2': 'kerék'}))
+        self.assertIsNone(self.parts('compound', {'2': 'jó', '3': 'két szó'}))
+        self.assertIsNone(self.parts('bor', {'2': 'de', '3': 'Haus'}))
+        other = {'etymology_templates': [{'name': 'af', 'args': {'1': 'es', '2': 'sombra', '3': '-ero'}}]}
+        self.assertIsNone(bd.etymology_parts(other))
+
+    def test_parts_resolve_to_the_most_common_entry_that_is_not_a_name(self):
+        lemmas = [
+            {'w': 'alma', 'pos': 'noun', 'fr': 50, 's': [{'g': 'apple'}]},
+            {'w': 'fa', 'pos': 'name', 'fr': 1, 's': [{'g': 'a surname'}]},
+            {'w': 'fa', 'pos': 'noun', 'fr': 90, 's': [{'g': 'tree'}]},
+            {'w': 'almafa', 'pos': 'noun', 's': [{'g': 'apple tree'}], 'parts': ['alma', 'fa', 'x']},
+        ]
+        by_word = {}
+        for i, l in enumerate(lemmas):
+            by_word.setdefault(l['w'], []).append(i)
+        self.assertEqual(bd.resolve_parts(lemmas, by_word), 1)
+        self.assertEqual(lemmas[3]['c'], [['alma', 0], ['fa', 2], ['x', -1]])
+        self.assertNotIn('parts', lemmas[3])
+
+    def test_lemma_info_flags_entries_that_are_never_compound_parts(self):
+        lemmas = [
+            {'w': 'ny', 'pos': 'noun', 's': [{'g': 'abbreviation of nyugat'}]},
+            {'w': 'tés', 'pos': 'noun', 's': [{'g': 'a village in Veszprém County'}]},
+            {'w': 'Kató', 'pos': 'name', 's': [{'g': 'a diminutive of the female given name Katalin'}]},
+            {'w': 'ház', 'pos': 'noun', 'fr': 3, 's': [{'g': 'house'}]},
+        ]
+        info = bd.lemma_info(lemmas)
+        self.assertEqual(info['pos'], ['name', 'noun'])
+        self.assertEqual(info['rows'], [[1, 0, 1], [1, 0, 1], [0, 0, 1], [1, 3, 0]])
+
+
 class HeadwordIndexTest(unittest.TestCase):
     def test_rows_keyed_by_folded_and_reversed_headword(self):
         lemmas = [
@@ -432,6 +475,22 @@ class BuildTest(unittest.TestCase):
         data[key] = list(reversed(data[key])) + [['extra', 0, 0]]
         shard.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
         self.assertTrue(check_db.check(self.out))
+
+    def test_compounds_list_their_parts_and_lemma_info_is_written(self):
+        manifest, root = self.build()
+        info = json.loads((root / 'lemmainfo.json').read_text(encoding='utf-8'))
+        lemmas = {}
+        for p in (root / 'lemmas').glob('*.json'):
+            lemmas.update(json.loads(p.read_text(encoding='utf-8')))
+        by_word = {(rec['w'], rec['pos']): int(lid) for lid, rec in lemmas.items()}
+        almafa = lemmas[str(by_word[('almafa', 'noun')])]
+        self.assertEqual(almafa['c'], [['alma', by_word[('alma', 'noun')]], ['fa', by_word[('fa', 'noun')]]])
+        self.assertEqual(manifest['lemmaInfo'], 'lemmainfo.json')
+        self.assertEqual(manifest['lemmaPartsCount'], 1)
+        self.assertEqual(len(info['rows']), len(lemmas))
+        ház = by_word[('ház', 'noun')]
+        self.assertEqual(info['pos'][info['rows'][ház][0]], 'noun')
+        self.assertEqual(info['rows'][ház][1], lemmas[str(ház)]['fr'])
 
     def test_lemmas_carry_frequency_rank(self):
         manifest, root = self.build()

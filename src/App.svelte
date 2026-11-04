@@ -14,6 +14,8 @@
   import Guide from './components/Guide.svelte';
   import PartialList from './components/PartialList.svelte';
   import DefinitionResults from './components/DefinitionResults.svelte';
+  import NumberCard from './components/NumberCard.svelte';
+  import WordParts from './components/WordParts.svelte';
 
   type View = 'search' | 'entry' | 'saved' | 'guide' | 'about';
 
@@ -254,6 +256,13 @@
         </div>
       {/if}
 
+      {#if response.number}
+        <NumberCard number={response.number} />
+      {/if}
+      {#if response.parts.length && response.partsFirst}
+        {#key response.query}<WordParts analyses={response.parts} query={response.query} />{/key}
+      {/if}
+
       {#each response.sections as section (section.lang)}
         {@const total = section.results.length + section.definitions.length}
         <section class="results-section">
@@ -265,7 +274,7 @@
           <p class="status" aria-live="polite">
             {total === 1 ? '1 entry' : `${total}${section.definitions.length >= 200 ? '+' : ''} entries`}
             {#if section.lang === 'hu' && section.results[0]?.guessed}
-              · <span class="guess">no exact form in the tables; best guess by removing suffixes</span>
+              · <span class="guess">not in the dictionary as written; worked out from its endings</span>
             {:else if section.lang === 'en' && section.results[0]?.guessed}
               · <span class="guess">matched the base form “{section.term}”</span>
             {:else if section.lang === 'en' && !section.results.length}
@@ -291,8 +300,11 @@
             {/key}
           {/if}
         </section>
+        {#if section.lang === 'hu' && response.parts.length && !response.partsFirst}
+          {#key response.query}<WordParts analyses={response.parts} query={response.query} />{/key}
+        {/if}
       {:else}
-        {#if !loading && !response.tokens.length}
+        {#if !loading && !response.tokens.length && !response.parts.length && !response.number}
           <div class="empty">
             <p>No entry for <strong>{response.query}</strong> in Hungarian or English.</p>
           </div>

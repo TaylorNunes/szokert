@@ -24,6 +24,7 @@ import com.tcnunes.szokert.R
 import com.tcnunes.szokert.core.Analysis
 import com.tcnunes.szokert.core.Glossary
 import com.tcnunes.szokert.core.Lemma
+import com.tcnunes.szokert.core.Piece
 import com.tcnunes.szokert.core.Section
 import com.tcnunes.szokert.core.buildSections
 import com.tcnunes.szokert.core.findEntry
@@ -68,6 +69,7 @@ fun EntryScreen(
     onBack: () -> Unit,
     onWord: (String) -> Unit,
     onGuide: (String) -> Unit,
+    onPiece: (Piece, String?) -> Unit,
 ) {
     val c = Szokert.colors
     val savedList by saved.list.collectAsStateWithLifecycle()
@@ -101,7 +103,7 @@ fun EntryScreen(
                     large = true,
                     onGuide = onGuide,
                 )
-                if (from != null) Breakdown(e.analyses, lemma.w, from, e.guessed, compact = false)
+                if (from != null) Breakdown(e.analyses, from, e.guessed, compact = false, onPiece = { onPiece(it, from) })
 
                 Part("Meanings") { Senses(lemma.s, examples = true, onLabel = onGuide, onWord = onWord) }
                 lemma.ex?.takeIf { it.isNotEmpty() }?.let { examples ->

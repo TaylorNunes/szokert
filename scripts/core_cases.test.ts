@@ -13,16 +13,26 @@ import { ankiTsv, type SavedWord } from '../src/lib/saved.svelte';
 import { cleanQuery, partialKey, rankPartial } from '../src/lib/search';
 import { article, comparative, ing, IRREGULAR_VERBS, past, pastParticiple, plural, superlative, thirdPerson } from '../src/lib/inflect';
 import { glossHead, renderEnglish } from '../src/lib/render';
-import { candidates, type Step } from '../src/lib/stemmer';
+import { fold } from '../src/lib/fold';
+import { Analyser, type MorphSource } from '../src/lib/morph';
+import { parseNumber } from '../src/lib/numbers';
 import { describe, isBaseForm } from '../src/lib/tags';
 import type { HeadRow, Lemma } from '../src/lib/types';
 
 const ROOT = join(import.meta.dirname, '..');
 const FILE = join(ROOT, 'scripts/fixtures/core_cases.json');
 
-const STEMMER = ['könyveimben', 'házzal', 'busszal', 'házzá', 'almát', 'kefében', 'megláttam', 'tudod-e', 'barátaimmal',
-  'szépségét', 'otthontalan', 'városbeli', 'kanálnyi', 'Kovácsék', 'Péteré', 'budapesti', 'szemüveges', 'elmentünk',
-  'visszajöttek', 'meggyszörp', 'asszonnyal', 'hosszabbá', 'ab', 'a', 'ő'];
+const MORPH = JSON.parse(readFileSync(join(ROOT, 'scripts/fixtures/morph_source.json'), 'utf8')) as {
+  tags: string[];
+  lemmas: [string, string, number, number][];
+  forms: [string, number, number][];
+  inputs: string[];
+};
+const NUMBERS = ['1160', '1 160', '1.160', '5.', '1160.', '1160-ban', '0', '2000', '2001', '2016', '1000000', '1234567',
+  '999999999999', '1000000000000', '12', 'ezerszazhatvan', 'ezerszázhatvan', 'ezerszázhatvanban', 'ezerszázhatvanadik',
+  'kétezer-tizenhat', 'kétezertizenhat', 'egyezer', 'huszonkettő', 'huszonkét', 'huszonkettedik', 'tizenegyedik',
+  'százegy', 'kétszázharmincnégy', 'hárommillió-ötszázezer', 'egymillió', 'hat', 'száz', 'első', 'második', 'hathat',
+  'tizen', 'tizenhatos', 'százalék', 'ezerszer', 'ötödikén', 'kettőszáz', 'nulla', 'nullaegy'];
 const ENGLISH = ['went', 'children', 'running', 'stopped', 'cities', 'knives', 'wives', 'bigger', 'happiest', 'quickly',
   "dog's", 'running shoes', 'houses', 'boxes', 'tried', 'baked', 'making', 'larger', 'ox', 'glass', 'hopping', 'is'];
 const NORMALIZE = ['To See', '  the   House ', 'a book', 'an apple', '"hello!"', '...', 'TO', 'to', 'theatre', 'Café'];
@@ -79,17 +89,32 @@ const RENDER_LEMMAS: Lemma[] = [
   lemma('szép', 'adj', ['beautiful']),
   lemma('kicsi', 'adj', ['little, small']),
 ];
-const caseStep = (piece: string, tag: string): Step => ({ piece, part: { label: tag, hint: '' }, tag });
-const RENDER_STEPS: { lemma: number; tags: string; form: string; steps: Step[] }[] = [
-  { lemma: 9, tags: 'first-person possessed-single possessive singular', form: 'házam', steps: [caseStep('ban', 'inessive')] },
-  { lemma: 9, tags: 'first-person possessed-many possessive singular', form: 'házaim', steps: [caseStep('ra', 'sublative')] },
-  { lemma: 9, tags: '', form: 'ház', steps: [caseStep('ért', 'causal-final')] },
-  { lemma: 13, tags: '', form: 'zene', steps: [caseStep('vé', 'translative')] },
-  { lemma: 9, tags: 'inessive singular', form: 'házban', steps: [caseStep('ra', 'sublative')] },
-  { lemma: 9, tags: '', form: 'ház', steps: [{ piece: 'ság', part: { label: '-ság/-ség' } }] },
-  { lemma: 0, tags: 'definite first-person indicative past singular', form: 'láttam', steps: [{ piece: 'meg', part: { label: 'meg-' }, prefix: true }] },
-  { lemma: 14, tags: '', form: 'nagy', steps: [caseStep('on', 'superessive')] },
+/** Tags of a table form plus those of suffixes the word analyser added (házam + -ban). */
+const RENDER_TAGS: { lemma: number; tags: string; form: string }[] = [
+  { lemma: 9, tags: 'first-person possessed-single possessive singular inessive', form: 'házam' },
+  { lemma: 9, tags: 'first-person possessed-many possessive singular sublative', form: 'házaim' },
+  { lemma: 9, tags: 'causal-final', form: 'ház' },
+  { lemma: 13, tags: 'translative', form: 'zene' },
+  { lemma: 9, tags: 'inessive singular sublative', form: 'házban' },
+  { lemma: 9, tags: 'possessor', form: 'ház' },
+  { lemma: 0, tags: 'indicative past indefinite first-person singular', form: 'lát' },
+  { lemma: 14, tags: 'superessive', form: 'nagy' },
+  { lemma: 14, tags: 'comparative', form: 'nagy' },
 ];
+
+/** The analyser over morph_source.json, as the Android port builds it too. */
+function morphSource(): MorphSource {
+  const byFolded = new Map<string, [string, number, number][]>();
+  for (const row of MORPH.forms) byFolded.set(fold(row[0]), [...(byFolded.get(fold(row[0])) ?? []), row]);
+  return {
+    tags: MORPH.tags.map((t) => (t ? t.split(' ') : [])),
+    info: (id) => {
+      const l = MORPH.lemmas[id];
+      return l && { pos: l[1], rank: l[2], noPart: l[3] === 1 };
+    },
+    forms: async (folded) => byFolded.get(folded) ?? [],
+  };
+}
 
 const head = (w: string, id: number, rank = 0): HeadRow => [w, id, 'noun', rank, ''];
 const PARTIAL = [
@@ -110,15 +135,29 @@ const SAVED: SavedWord[] = [
 
 const parts = (ps: { label: string; hint?: string }[]) => ps.map((p) => [p.label, p.hint ?? null]);
 
-function compute(describeInputs: string[]) {
-  return {
-    stemmer: STEMMER.map((input) => ({
+async function compute(describeInputs: string[]) {
+  const analyser = new Analyser(morphSource());
+  const morph = [];
+  for (const input of MORPH.inputs) {
+    const analyses = await analyser.analyse(input);
+    morph.push({
       input,
-      candidates: candidates(input).slice(0, 80).map((c) => ({
-        stem: c.stem,
-        steps: c.steps.map((s) => [s.piece, s.part.label, s.part.hint ?? null, !!s.prefix, s.tag ?? null]),
+      analyses: analyses.map((a) => ({
+        score: a.score,
+        source: a.source,
+        pieces: a.pieces.map((p) => [p.kind, p.text, p.base ?? null, p.lemmaId ?? null, p.tag ?? null, p.label ?? null, p.entry ?? null]),
       })),
-    })),
+    });
+  }
+  const tableSplits = [];
+  for (const [form, lemmaId] of [['órám', 1], ['házat', 2], ['házaim', 2], ['láttam', 4], ['kapta', 5], ['lovak', 21]] as [string, number][]) {
+    const analyses = await analyser.analyse(form, { lemmaId, maxWords: 1, strictAccents: true });
+    tableSplits.push({ form, lemmaId, pieces: analyses.map((a) => a.pieces.map((p) => [p.kind, p.text, p.label ?? null])) });
+  }
+  return {
+    morph,
+    tableSplits,
+    numbers: NUMBERS.map((input) => ({ input, output: parseNumber(input) })),
     deinflect: ENGLISH.map((input) => ({ input, output: deinflect(input) })),
     normalizeEnglish: NORMALIZE.map((input) => ({ input, output: normalizeEnglish(input) })),
     cleanQuery: CLEAN.map((input) => ({ input, output: cleanQuery(input) })),
@@ -145,14 +184,14 @@ function compute(describeInputs: string[]) {
       lemma: l,
       outputs: describeInputs.map((tags) => renderEnglish(l, tags ? tags.split(' ') : [], l.w)),
     })),
-    renderSteps: RENDER_STEPS.map((c) => ({
+    renderTags: RENDER_TAGS.map((c) => ({
       ...c,
-      output: renderEnglish(RENDER_LEMMAS[c.lemma], c.tags ? c.tags.split(' ') : [], c.form, c.steps),
+      output: renderEnglish(RENDER_LEMMAS[c.lemma], c.tags ? c.tags.split(' ') : [], c.form),
     })),
   };
 }
 
-it('core_cases.json matches the TypeScript functions', () => {
+it('core_cases.json matches the TypeScript functions', async () => {
   if (process.env.UPDATE_FIXTURES) {
     // Tag sets come from the built data when present, so every real combination is covered.
     const tagsFile = (() => {
@@ -161,8 +200,8 @@ it('core_cases.json matches the TypeScript functions', () => {
       return join(ROOT, 'public/data', JSON.parse(readFileSync(m, 'utf8')).version, 'tags.json');
     })();
     const inputs: string[] = tagsFile ? JSON.parse(readFileSync(tagsFile, 'utf8')) : ['accusative singular'];
-    writeFileSync(FILE, JSON.stringify(compute(inputs), null, 1) + '\n');
+    writeFileSync(FILE, JSON.stringify(await compute(inputs), null, 1) + '\n');
   }
   const committed = JSON.parse(readFileSync(FILE, 'utf8'));
-  expect(compute(committed.describe.map((d: { tags: string }) => d.tags))).toEqual(committed);
+  expect(await compute(committed.describe.map((d: { tags: string }) => d.tags))).toEqual(committed);
 });

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { glossHead, renderEnglish } from './render';
-import type { Step } from './stemmer';
 import type { Lemma } from './types';
 
 const lemma = (w: string, pos: string, ...senses: [string, string[]?][]): Lemma => ({
@@ -25,7 +24,6 @@ const jo = lemma('jó', 'adj', ['good (good for something (can be used for) -ra/
 const szep = lemma('szép', 'adj', ['beautiful']);
 
 const t = (tags: string) => (tags ? tags.split(' ') : []);
-const caseStep = (piece: string, tag: string): Step => ({ piece, part: { label: tag, hint: '' }, tag });
 
 describe('glossHead', () => {
   it.each([
@@ -113,18 +111,16 @@ describe('nouns', () => {
     expect(renderEnglish(l, t(tags), form)).toBe(expected);
   });
 
-  it('adds a case ending found by the suffix stripper', () => {
-    expect(renderEnglish(haz, t('first-person possessed-single possessive singular'), 'házam', [caseStep('ban', 'inessive')])).toBe('in my house');
-    expect(renderEnglish(haz, [], 'ház', [caseStep('ban', 'inessive')])).toBe('in the house');
+  it('adds the tags of suffixes the word analyser found', () => {
+    expect(renderEnglish(haz, [...t('first-person possessed-single possessive singular'), 'inessive'], 'házam')).toBe('in my house');
+    expect(renderEnglish(haz, ['inessive'], 'ház')).toBe('in the house');
+    expect(renderEnglish(lat, ['indicative', 'past', 'indefinite', 'first-person', 'singular'], 'lát')).toBe('I saw');
   });
 
-  it('gives up on prefixes, derivations, two cases and verbs with steps', () => {
-    const prefix: Step = { piece: 'meg', part: { label: 'meg-' }, prefix: true };
-    const derivation: Step = { piece: 'ság', part: { label: '-ság/-ség' } };
-    expect(renderEnglish(lat, t('definite first-person indicative past singular'), 'láttam', [prefix])).toBeNull();
-    expect(renderEnglish(haz, [], 'ház', [derivation])).toBeNull();
-    expect(renderEnglish(haz, t('inessive singular'), 'házban', [caseStep('ra', 'sublative')])).toBeNull();
-    expect(renderEnglish(haz, [], 'ház', [caseStep('ban', 'inessive'), caseStep('ra', 'sublative')])).toBeNull();
+  it('gives up on two cases and possessor forms', () => {
+    expect(renderEnglish(haz, [...t('inessive singular'), 'sublative'], 'házban')).toBeNull();
+    expect(renderEnglish(haz, ['inessive', 'sublative'], 'ház')).toBeNull();
+    expect(renderEnglish(haz, ['possessor'], 'ház')).toBeNull();
   });
 });
 

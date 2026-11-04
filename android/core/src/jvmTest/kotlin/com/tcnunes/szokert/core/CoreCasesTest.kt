@@ -37,21 +37,78 @@ class CoreCasesTest {
 
     private fun expectedParts(e: JsonElement) = e.jsonArray.map { p -> p.jsonArray.let { listOf(it[0].str, it[1].strOrNull) } }
 
+    /** The analyser over scripts/fixtures/morph_source.json, as core_cases.test.ts builds it. */
+    private fun morphAnalyser(): Analyser {
+        val fixture = Fixtures.json("morph_source.json").jsonObject
+        val tagSets = fixture.getValue("tags").jsonArray.map { t -> t.str.let { if (it.isEmpty()) emptyList() else it.split(' ') } }
+        val lemmas = fixture.getValue("lemmas").jsonArray.map { it.jsonArray }
+        val byFolded = LinkedHashMap<String, MutableList<FormRow>>()
+        for (r in fixture.getValue("forms").jsonArray) {
+            val a = r.jsonArray
+            byFolded.getOrPut(fold(a[0].str)) { mutableListOf() }.add(FormRow(a[0].str, a[1].jsonPrimitive.int, a[2].jsonPrimitive.int))
+        }
+        return Analyser(object : MorphSource {
+            override suspend fun forms(folded: String) = byFolded[folded] ?: emptyList()
+            override fun info(lemmaId: Int) = lemmas.getOrNull(lemmaId)?.let { LemmaInfo(it[1].str, it[2].jsonPrimitive.int, it[3].jsonPrimitive.int == 1) }
+            override val tags = tagSets
+        })
+    }
+
+    private fun JsonElement.intOrNull(): Int? = if (this is JsonNull) null else jsonPrimitive.int
+
     @Test
-    fun stemmer() {
-        for (c in group("stemmer")) {
+    fun morph() = kotlinx.coroutines.runBlocking {
+        val analyser = morphAnalyser()
+        for (c in group("morph")) {
             val input = c.getValue("input").str
-            val expected = c.getValue("candidates").jsonArray.map { cand ->
-                val o = cand.jsonObject
-                o.getValue("stem").str to o.getValue("steps").jsonArray.map { s ->
-                    val a = s.jsonArray
-                    listOf(a[0].str, a[1].str, a[2].strOrNull, a[3].jsonPrimitive.boolean.toString(), a[4].strOrNull)
-                }
+            val expected = c.getValue("analyses").jsonArray.map { a ->
+                val o = a.jsonObject
+                Triple(o.getValue("score").jsonPrimitive.double, o.getValue("source").str, o.getValue("pieces").jsonArray.map { p ->
+                    val x = p.jsonArray
+                    listOf(x[0].str, x[1].str, x[2].strOrNull, x[3].intOrNull()?.toString(), x[4].intOrNull()?.toString(), x[5].strOrNull, x[6].strOrNull)
+                })
             }
-            val actual = candidates(input).take(80).map { cand ->
-                cand.stem to cand.steps.map { listOf(it.piece, it.part.label, it.part.hint, it.prefix.toString(), it.tag) }
+            val actual = analyser.analyse(input).map { a ->
+                Triple(a.score, a.source.json, a.pieces.map { listOf(it.kind.json, it.text, it.base, it.lemmaId?.toString(), it.tag?.toString(), it.label, it.entry) })
             }
-            assertEquals(expected, actual, input)
+            assertEquals(expected.map { it.second to it.third }, actual.map { it.second to it.third }, input)
+            expected.zip(actual).forEach { (e, a) -> assertEquals(e.first, a.first, 1e-9, input) }
+        }
+        for (c in group("tableSplits")) {
+            val form = c.getValue("form").str
+            val expected = c.getValue("pieces").jsonArray.map { a -> a.jsonArray.map { p -> p.jsonArray.let { listOf(it[0].str, it[1].str, it[2].strOrNull) } } }
+            val actual = analyser.analyse(form, AnalyseOptions(lemmaId = c.getValue("lemmaId").jsonPrimitive.int, maxWords = 1, strictAccents = true))
+                .map { a -> a.pieces.map { listOf(it.kind.json, it.text, it.label) } }
+            assertEquals(expected, actual, form)
+        }
+    }
+
+    @Test
+    fun numbers() {
+        for (c in group("numbers")) {
+            val input = c.getValue("input").str
+            val expected = c.getValue("output")
+            val actual = parseNumber(input)
+            if (expected is JsonNull) {
+                assertEquals(null, actual, input)
+                continue
+            }
+            val o = expected.jsonObject
+            assertEquals(
+                listOf(
+                    o.getValue("value").jsonPrimitive.content, o.getValue("ordinal").jsonPrimitive.boolean.toString(),
+                    o.getValue("fromDigits").jsonPrimitive.boolean.toString(), o.getValue("digits").str, o.getValue("hungarian").str,
+                    o.getValue("hungarianOrdinal").str, o.getValue("english").str, o.getValue("englishOrdinal").str,
+                    o["ending"]?.strOrNull, o.getValue("lastWords").jsonArray.map { it.str }.toString(),
+                    o.getValue("parts").jsonArray.map { p -> p.jsonObject.let { it.getValue("text").str + ":" + it.getValue("value").jsonPrimitive.content } }.toString(),
+                ),
+                listOf(
+                    actual!!.value.toString(), actual.ordinal.toString(), actual.fromDigits.toString(), actual.digits, actual.hungarian,
+                    actual.hungarianOrdinal, actual.english, actual.englishOrdinal, actual.ending, actual.lastWords.toString(),
+                    actual.parts.map { it.text + ":" + it.value }.toString(),
+                ),
+                input,
+            )
         }
     }
 
@@ -163,23 +220,13 @@ class CoreCasesTest {
     }
 
     @Test
-    fun renderWithSteps() {
+    fun renderWithAddedTags() {
         val lemmas = group("render").map { DictionaryJson.decodeFromJsonElement(Lemma.serializer(), it.getValue("lemma")) }
-        for (c in group("renderSteps")) {
+        for (c in group("renderTags")) {
             val tags = c.getValue("tags").str.let { if (it.isEmpty()) emptyList() else it.split(' ') }
-            val steps = c.getValue("steps").jsonArray.map { e ->
-                val o = e.jsonObject
-                val part = o.getValue("part").jsonObject
-                Step(
-                    piece = o.getValue("piece").str,
-                    part = Part(part.getValue("label").str, part["hint"]?.strOrNull),
-                    prefix = o["prefix"]?.jsonPrimitive?.boolean ?: false,
-                    tag = o["tag"]?.strOrNull,
-                )
-            }
             val form = c.getValue("form").str
             val lemma = lemmas[c.getValue("lemma").jsonPrimitive.int]
-            assertEquals(c.getValue("output").strOrNull, renderEnglish(lemma, tags, form, steps), form)
+            assertEquals(c.getValue("output").strOrNull, renderEnglish(lemma, tags, form), form)
         }
     }
 

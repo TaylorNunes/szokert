@@ -36,6 +36,13 @@ FIXED = [
     '„alma"', 'x', 'qwrtz', 'zzz', '123', 'é-é', 'ház ház',
     # several English words found in one definition
     'young horse', 'small dog', 'cut wood', 'dog', 'the', 'horses young', 'kutya',
+    # word breakdowns: compounds, long derivations, preverbs, names with endings, words that must not split
+    'magyarórám', 'magyarórámon', 'magyarorám', 'bizonytalanságainkról', 'kutyátlanság', 'vasútállomáson',
+    'kerékpár', 'kerékpárral', 'házimunka', 'megemlékezést', 'felszarvazott', 'unokámmal', 'legszebb',
+    'olvashatatlanságukról', 'Vegasban', 'yorkban', 'beszél', 'hagyma', 'children', 'láttam',
+    # numbers
+    '1160', '1 160', '5.', '1160-ban', 'ezerszazhatvan', 'ezerszázhatvan', 'ezerszázhatvanban',
+    'ezerszázhatvanadik', 'kétezer-tizenhat', 'huszonkettedik', 'hat', '0', '1000000000000',
 ]
 
 
@@ -75,6 +82,14 @@ def main() -> None:
     heads = sorted({l['w'] for l in lemmas.values() if len(l['w']) >= 5})
     queries += [h[:3] for h in rng.sample(heads, 15)]                          # partial prefixes
     queries += [h[-4:] for h in rng.sample(heads, 10)]                         # partial suffixes
+
+    nouns_common = [l['w'] for l in ranked[:4000] if l['pos'] == 'noun' and l['w'].isalpha() and l['w'].islower()]
+    for _ in range(25):                                                        # made-up compounds, with endings
+        a, b = rng.sample(nouns_common, 2)
+        back = next((c in 'aáoóuú' for c in reversed(b) if c in 'aáeéiíoóöőuúüű'), False)
+        queries.append(a + b + rng.choice(['', 'ban' if back else 'ben', 'ról' if back else 'ről']))
+    compounds = [l['w'] for l in lemmas.values() if l.get('c') and all(not p.startswith('-') for p, _ in l['c'])]
+    queries += rng.sample(sorted(compounds), 20)                               # Wiktionary compounds
 
     out = list(dict.fromkeys(queries))
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=0) + '\n', encoding='utf-8')

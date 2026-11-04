@@ -47,7 +47,13 @@ data class Lemma(
     val ex: List<Example>? = null,
     /** Frequency rank in subtitles (1 = most common); absent for words not seen there. */
     val fr: Int? = null,
+    /** The parts Wiktionary says the word is built from: headword and lemma id (-1 when not in the dictionary). */
+    val c: List<LemmaPart>? = null,
 )
+
+/** One of Wiktionary's parts of a word: [headword, lemma id or -1] in the data. */
+@Serializable(with = LemmaPartSerializer::class)
+data class LemmaPart(val word: String, val lemmaId: Int)
 
 /** A form-index row: the form, its lemma, and its tag set index (0 = the dictionary form). */
 data class FormRow(val form: String, val lemmaId: Int, val tag: Int)
@@ -66,6 +72,20 @@ data class HeadRow(val word: String, val lemmaId: Int, val pos: String, val rank
 data class Part(val label: String, val hint: String? = null)
 
 val DictionaryJson = Json { ignoreUnknownKeys = true }
+
+object LemmaPartSerializer : KSerializer<LemmaPart> {
+    private val delegate = ListSerializer(JsonPrimitive.serializer())
+    override val descriptor: SerialDescriptor = delegate.descriptor
+
+    override fun deserialize(decoder: Decoder): LemmaPart {
+        val array = (decoder as JsonDecoder).decodeJsonElement().jsonArray
+        return LemmaPart(array[0].jsonPrimitive.content, array[1].jsonPrimitive.int)
+    }
+
+    override fun serialize(encoder: Encoder, value: LemmaPart) {
+        (encoder as JsonEncoder).encodeJsonElement(JsonArray(listOf(JsonPrimitive(value.word), JsonPrimitive(value.lemmaId))))
+    }
+}
 
 object TableEntrySerializer : KSerializer<TableEntry> {
     private val delegate = ListSerializer(JsonPrimitive.serializer())

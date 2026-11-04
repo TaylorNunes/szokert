@@ -6,7 +6,9 @@ An offline-capable Hungarian→English dictionary in the spirit of Takoboto. Typ
 
 - the dictionary form: *házat* → **ház**
 - its English meanings
-- a breakdown: *házat* = ház + accusative; *szeretném* = szeret + conditional + I + definite
+- a breakdown, each piece linking to its own page: *házat* = ház + -at; *láttam* = lát + -tam "I saw"
+- words the dictionary doesn't list, taken apart: *magyarórám* = magyar + óra + -m; *bizonytalanságainkról* = bizony + -talan + -ság + -aink + -ról
+- numbers, as digits or words: *1160*, *ezerszazhatvan*, *ezerszázhatvanban* ("in 1160")
 - the full declension or conjugation table
 - example sentences, where every word can be tapped to look it up
 
@@ -34,7 +36,7 @@ Tests and checks:
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_*.py'   # data pipeline
-npm test                                                  # search, stemmer, tags, Anki export
+npm test                                                  # search, word analyser, numbers, tags, Anki export
 npm run check                                             # svelte-check / TypeScript
 npm run build && npm run preview                          # production build with service worker
 ```
@@ -60,12 +62,13 @@ Output lives in `public/data/`:
 | `<version>/words/<prefix>.json` | every English word in the definitions (plurals reduced, stop words dropped) → `[lemma id, sense]`, most common entry first; a multi-word query keeps the senses that have every word |
 | `<version>/starts/<prefix>.json`, `<version>/ends/<prefix>.json` | folded headword (reversed for `ends`) → `[headword, lemma id, pos, frequency rank, short gloss]`, for "starts or ends with" matches |
 | `<version>/tags.json` | the tag sets that forms and tables refer to |
+| `<version>/lemmainfo.json` | per lemma id `[part of speech, frequency rank, flags]`, for the word analyser (flag 1: never a word of a compound: names, abbreviations, letters) |
 
 `<version>` is a hash of the content, so a rebuild that changes nothing keeps the same URLs and offline caches stay valid. The whole dataset is about 125 MB uncompressed, in about 3,250 files.
 
 **App** (Vite + Svelte 5 + TypeScript):
 
-- `src/lib/search.ts` tries an exact form, then an accent-folded form, then `src/lib/stemmer.ts`. In parallel, `searchEnglish` looks the query up in the English index, falling back to simple de-inflection from `src/lib/english.ts` (*houses → house*, *went → go*), and `searchDefinitions` finds senses containing every word of the query; those join the English section after its own results. `rankSections` decides which section comes first.
+- `src/lib/search.ts` tries an exact form, then an accent-folded form, then the word analyser `src/lib/morph.ts`. The analyser explains a word as dictionary words plus a preverb, derivational suffixes, plural or possessive, and a case or verb ending, checking vowel harmony, linking vowels and word class at each step; Wiktionary's own parts of an entry (`c` in the lemma records) take it further (bizonytalanság → bizonytalan + -ság). Compounds and derivations show in a "Parts" section; `scripts/morph_eval.test.ts` (run with `npx vitest run --config vitest.morph.config.ts`) measures its accuracy on Wiktionary's compounds and derived words. `src/lib/numbers.ts` reads and writes numbers for the number card. In parallel, `searchEnglish` looks the query up in the English index, falling back to simple de-inflection from `src/lib/english.ts` (*houses → house*, *went → go*), and `searchDefinitions` finds senses containing every word of the query; those join the English section after its own results. `rankSections` decides which section comes first.
 - `src/lib/tags.ts` turns tag sets into readable breakdowns and inflection grids.
 - The service worker (`vite-plugin-pwa`) precaches the app shell and caches data shards as they're used. About → "Download for offline use" fetches every shard.
 

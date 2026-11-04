@@ -4,7 +4,6 @@
  * Returns null whenever the result would be a guess. Render.kt in android/core is a line-for-line port.
  */
 import { article, comparative, ing, past, pastParticiple, plural, superlative, thirdPerson } from './inflect';
-import type { Step } from './stemmer';
 import { CASES, has, personIndex } from './tags';
 import type { Lemma, Sense } from './types';
 
@@ -13,7 +12,7 @@ type Kind = 'verb' | 'noun' | 'adj';
 /** Forms these tags appear on are too unusual to render (passives, -é possessor forms, suffix entries…). */
 const BLOCKED = new Set([
   'passive', 'impersonal', 'predicative', 'diminutive', 'demonstrative', 'morpheme', 'in-compounds',
-  'clitic', 'misspelling', 'formal', 'informal', 'second-person-semantically', 'not-comparable',
+  'clitic', 'misspelling', 'formal', 'informal', 'second-person-semantically', 'not-comparable', 'possessor',
 ]);
 /** Senses with these labels are skipped when choosing the gloss. */
 const SKIPPED_SENSES = new Set(['obsolete', 'archaic', 'rare', 'dialectal', 'proscribed', 'nonstandard', 'slang']);
@@ -198,13 +197,12 @@ function renderVerb(head: string, sense: Sense, tags: string[]): string | null {
   return null;
 }
 
-function renderNoun(head: string, sense: Sense, tags: string[], form: string, stepCase?: string): string | null {
+function renderNoun(head: string, sense: Sense, tags: string[], form: string): string | null {
   const possessive = has(tags, 'possessive');
   const person = personIndex(tags);
   if (possessive && person < 0) return null;
   const many = possessive ? has(tags, 'possessed-many') : has(tags, 'plural');
   const cases = tags.filter((t) => CASE_TAGS.has(t));
-  if (stepCase) cases.push(stepCase);
   if (cases.length > 1) return null;
   const t = sense.t ?? [];
   const uncountable = t.includes('uncountable') && !t.includes('countable');
@@ -233,17 +231,17 @@ function renderAdjective(head: string, tags: string[]): string | null {
 }
 
 /**
- * English for one analysis of a search hit. `steps` are the suffix-stripper's steps; only a single
- * case ending on a noun is supported (házam + -ban → "in my house").
+ * English for one analysis of a search hit: the form's tags, plus those of any suffixes the word
+ * analyser found after it (házam + -ban: possessive and inessive → "in my house"). Null when the
+ * tags combine into something unusual, such as two cases.
  */
-export function renderEnglish(lemma: Lemma, tags: string[], form: string, steps: Step[] = []): string | null {
-  if (steps.length > 1 || steps.some((s) => !s.tag)) return null;
+export function renderEnglish(lemma: Lemma, tags: string[], form: string): string | null {
   if (tags.some((t) => BLOCKED.has(t))) return null;
   const kind = lemma.pos === 'verb' || lemma.pos === 'noun' || lemma.pos === 'adj' ? lemma.pos : null;
-  if (!kind || (steps.length && kind !== 'noun')) return null;
+  if (!kind) return null;
   const h = headOf(lemma, kind);
   if (!h) return null;
   if (kind === 'verb') return renderVerb(h.head, h.sense, tags);
-  if (kind === 'noun') return renderNoun(h.head, h.sense, tags, form, steps[0]?.tag);
+  if (kind === 'noun') return renderNoun(h.head, h.sense, tags, form);
   return renderAdjective(h.head, tags);
 }

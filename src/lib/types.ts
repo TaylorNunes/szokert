@@ -21,6 +21,14 @@ export interface Lemma {
   ex?: Example[];
   /** Frequency rank in subtitles (1 = most common); absent for words not seen there. */
   fr?: number;
+  /** The parts Wiktionary says the word is built from: [headword, lemma id or -1]. */
+  c?: [word: string, lemmaId: number][];
+}
+
+/** lemmainfo.json: rows by lemma id of [index into pos, frequency rank or 0, flags (1: never a compound part)]. */
+export interface LemmaInfoFile {
+  pos: string[];
+  rows: [pos: number, rank: number, flags: number][];
 }
 
 /** One row in a form shard: [form, lemma id, tag set index]. */
@@ -56,6 +64,10 @@ export interface Manifest {
   /** Headword indexes for partial search; absent in data built before them. */
   startShards?: string[];
   endShards?: string[];
+  /** Path of lemmainfo.json in the version directory; absent in older data. */
+  lemmaInfo?: string;
+  /** Entries listing the parts they are built from. */
+  lemmaPartsCount?: number;
   bytes: number;
   partial?: boolean;
 }

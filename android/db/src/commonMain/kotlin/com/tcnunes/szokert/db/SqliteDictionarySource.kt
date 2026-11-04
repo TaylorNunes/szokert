@@ -8,6 +8,7 @@ import com.tcnunes.szokert.core.EnglishRow
 import com.tcnunes.szokert.core.FormRow
 import com.tcnunes.szokert.core.HeadRow
 import com.tcnunes.szokert.core.Lemma
+import com.tcnunes.szokert.core.LemmaInfo
 import com.tcnunes.szokert.core.TableEntry
 import com.tcnunes.szokert.core.WordRow
 import kotlinx.coroutines.sync.Mutex
@@ -28,6 +29,8 @@ private const val MAX_CHAR = "􏿿"
 class SqliteDictionarySource(private val db: SQLiteConnection) : DictionarySource, AutoCloseable {
     private val lock = Mutex()
     private var tagSets: List<List<String>>? = null
+    private var info: List<LemmaInfo>? = null
+    private var noInfo = false
     private val lemmas = object : LinkedHashMap<Int, Lemma>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Lemma>?) = size > 512
     }
@@ -75,6 +78,13 @@ class SqliteDictionarySource(private val db: SQLiteConnection) : DictionarySourc
         tagSets ?: query("SELECT tags FROM tags ORDER BY idx") { row ->
             row.getText(0).let { if (it.isEmpty()) emptyList() else it.split(' ') }
         }.also { tagSets = it }
+    }
+
+    /** The info table (part of speech, frequency rank, flags by lemma id); null in a database built before it. */
+    override suspend fun lemmaInfo(): List<LemmaInfo>? = lock.withLock {
+        info ?: if (noInfo) null else runCatching {
+            query("SELECT pos, rank, flags FROM info ORDER BY id") { LemmaInfo(it.getText(0), it.getLong(1).toInt(), (it.getLong(2) and 1L) != 0L) }
+        }.getOrNull().also { if (it == null) noInfo = true else info = it }
     }
 
     /** Entries per part of speech, most first (for the Guide). */

@@ -1,4 +1,6 @@
 /** Routes for the word page: #/entry/<word>/<pos>?id=<lemmaId>&from=<searched form>. */
+import { describeLabel, guideHref } from './glossary';
+import type { LemmaInfo, Piece } from './morph';
 import type { Lemma } from './types';
 
 export interface EntryRoute {
@@ -14,6 +16,25 @@ export function entryHref(lemma: Pick<Lemma, 'w' | 'pos'>, lemmaId: number, from
   const params = new URLSearchParams({ id: String(lemmaId) });
   if (from && from.toLowerCase() !== lemma.w.toLowerCase()) params.set('from', from);
   return `#/entry/${encodeURIComponent(lemma.w)}/${encodeURIComponent(lemma.pos)}?${params}`;
+}
+
+/** Where a breakdown piece links: a word to its word page, a suffix or prefix to its entry. Null for unknown words. */
+export function pieceHref(piece: Piece, info: LemmaInfo[] | null, from?: string): string | null {
+  if (piece.kind === 'word' && piece.lemmaId !== undefined) {
+    const pos = info?.[piece.lemmaId]?.pos;
+    if (!pos) return `#/w/${encodeURIComponent(piece.base ?? piece.text)}`;
+    const word = piece.tag ? piece.text : (piece.base ?? piece.text);
+    const params = new URLSearchParams({ id: String(piece.lemmaId) });
+    if (from && from.toLowerCase() !== word.toLowerCase()) params.set('from', from);
+    return `#/entry/${encodeURIComponent(word)}/${encodeURIComponent(pos)}?${params}`;
+  }
+  if ((piece.kind === 'suffix' || piece.kind === 'prefix') && piece.entry) {
+    const pos = piece.entry.startsWith('-') ? 'suffix' : piece.entry.endsWith('-') ? 'prefix' : 'adv';
+    return `#/entry/${encodeURIComponent(piece.entry)}/${pos}`;
+  }
+  if (piece.kind === 'grammar' && piece.entry) return `#/entry/${encodeURIComponent(piece.entry)}/suffix`;
+  if (piece.kind === 'grammar' && piece.label && describeLabel(piece.label)) return guideHref.label(piece.label);
+  return null;
 }
 
 export function parseEntryHash(hash: string): EntryRoute | null {

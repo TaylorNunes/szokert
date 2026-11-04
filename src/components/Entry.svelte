@@ -89,7 +89,7 @@
   <article class="page">
     <WordHeader {lemma} lemmaId={entry.id} query={route.from ?? ''} level="h1" />
     {#if route.from}
-      <Breakdown {analyses} headword={lemma.w} searched={route.from} {guessed} />
+      <Breakdown {analyses} searched={route.from} {guessed} />
     {/if}
 
     <section>

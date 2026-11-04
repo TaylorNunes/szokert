@@ -51,6 +51,7 @@ import com.tcnunes.szokert.core.DefinitionMatch
 import com.tcnunes.szokert.core.Glossary
 import com.tcnunes.szokert.core.Lang
 import com.tcnunes.szokert.core.PartialMatch
+import com.tcnunes.szokert.core.Piece
 import com.tcnunes.szokert.core.Result
 import com.tcnunes.szokert.core.codePoints
 import com.tcnunes.szokert.core.fold
@@ -80,6 +81,7 @@ fun SearchScreen(
     listState: LazyListState,
     onOpen: (Result, String?) -> Unit,
     onOpenPartial: (PartialMatch) -> Unit,
+    onPiece: (Piece, String?) -> Unit,
     onUpdate: () -> Unit,
 ) {
     val c = Szokert.colors
@@ -104,7 +106,7 @@ fun SearchScreen(
         val isSaved = savedList.any { it.word == result.lemma.w && it.pos == result.lemma.pos }
         SzokertCard(onClick = { onOpen(result, if (result.sense == null) query else null) }) {
             WordHeader(result.lemma, glossary, isSaved, onToggleSave = { saved.toggle(result.lemmaId, result.lemma, query) })
-            Breakdown(result.analyses, result.lemma.w, query, result.guessed, compact = true)
+            Breakdown(result.analyses, query, result.guessed, compact = true, onPiece = { onPiece(it, query) })
             Senses(result.lemma.s, highlight = result.sense)
         }
     }
@@ -149,9 +151,16 @@ fun SearchScreen(
             if (r.tokens.isNotEmpty()) {
                 item { Tokens(r.tokens, empty = r.sections.isEmpty(), onTap = { vm.lookUp(it) }) }
             }
-            if (r.sections.isEmpty() && r.tokens.isEmpty()) {
+            if (r.sections.isEmpty() && r.tokens.isEmpty() && r.parts.isEmpty() && r.number == null) {
                 item { Text("No entry for “${r.query}” in Hungarian or English.", color = c.muted, modifier = Modifier.padding(top = 8.dp)) }
             }
+            r.number?.let { n -> item(key = "number") { NumberCardView(n, onWord = { vm.lookUp(it) }, onPiece = { onPiece(it, null) }) } }
+            val parts: () -> Unit = {
+                if (r.parts.isNotEmpty()) item(key = "parts-${r.query}") {
+                    WordParts(r.parts, r.query, loadCards = { vm.lemmaResults(it) }, card = card, onPiece = { onPiece(it, r.query) })
+                }
+            }
+            if (r.partsFirst) parts()
             for (section in r.sections) {
                 item(key = "head-${section.lang}") {
                     Column {
@@ -166,7 +175,7 @@ fun SearchScreen(
                             buildAnnotatedString {
                                 append(if (n == 1) "1 entry" else if (section.definitions.size >= 200) "$n+ entries" else "$n entries")
                                 val note = when {
-                                    section.lang == Lang.HU && first?.guessed == true -> "no exact form in the tables; best guess by removing suffixes"
+                                    section.lang == Lang.HU && first?.guessed == true -> "not in the dictionary as written; worked out from its endings"
                                     section.lang == Lang.EN && first?.guessed == true -> "matched the base form “${section.term}”"
                                     section.lang == Lang.EN && first == null -> "found in definitions"
                                     else -> null
@@ -192,6 +201,7 @@ fun SearchScreen(
                         }
                     }
                 }
+                if (section.lang == Lang.HU && !r.partsFirst) parts()
             }
             if (r.partial.isNotEmpty()) {
                 item(key = "partial-head") {

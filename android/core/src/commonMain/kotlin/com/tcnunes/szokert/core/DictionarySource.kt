@@ -21,6 +21,9 @@ interface DictionarySource {
 
     /** Tag sets, indexed by the numbers in form rows and tables. */
     suspend fun tags(): List<List<String>>
+
+    /** Part of speech, frequency rank and flags of every lemma, by id, for the word analyser; null in older databases. */
+    suspend fun lemmaInfo(): List<LemmaInfo>?
 }
 
 /**
@@ -31,7 +34,8 @@ interface DictionarySource {
 suspend fun DictionarySource.findEntry(word: String, pos: String, id: Int? = null): Pair<Int, Lemma>? {
     if (id != null) {
         val lemma = runCatching { lemma(id) }.getOrNull()
-        if (lemma != null && lemma.w == word && lemma.pos == pos) return id to lemma
+        // A link from a breakdown may name a form of the entry (órám) rather than its headword (óra).
+        if (lemma != null && lemma.pos == pos && (lemma.w == word || lemma.t?.any { it.form == word } == true)) return id to lemma
     }
     val ids = forms(fold(word)).filter { it.form == word && it.tag == 0 }.map { it.lemmaId }.distinct().sorted()
     val lemmas = ids.map { lemma(it) }

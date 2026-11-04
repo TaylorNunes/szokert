@@ -26,12 +26,12 @@ describe('rankSections', () => {
     expect(order(hu('house', [result('house', 'house music, house')]), en('house', [result('ház', 'house, building')]))).toEqual(['en', 'hu']);
   });
 
-  it('drops Hungarian stemmer guesses when English finds the word', () => {
+  it('drops Hungarian analyser guesses when English finds the word', () => {
     const guess = result('house', 'house music', { exact: false, guessed: true });
     expect(order(hu('houses', [guess]), en('house', [result('ház', 'house')], false, false))).toEqual(['en']);
   });
 
-  it('keeps Hungarian stemmer guesses when English has nothing', () => {
+  it('keeps Hungarian analyser guesses when English has nothing', () => {
     const guess = result('könyv', 'book', { exact: false, guessed: true });
     expect(order(hu('konyveimben', [guess]), en('konyveimben', []))).toEqual(['hu']);
   });

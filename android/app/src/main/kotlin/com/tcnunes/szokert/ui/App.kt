@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.tcnunes.szokert.R
 import com.tcnunes.szokert.SzokertApp
+import com.tcnunes.szokert.core.LemmaInfo
+import com.tcnunes.szokert.core.Piece
+import com.tcnunes.szokert.core.PieceKind
 import com.tcnunes.szokert.ui.about.AboutScreen
 import com.tcnunes.szokert.ui.entry.EntryScreen
 import com.tcnunes.szokert.ui.guide.GuideScreen
@@ -52,6 +58,23 @@ import kotlinx.serialization.Serializable
 @Serializable data class EntryRoute(val word: String, val pos: String, val id: Int? = null, val from: String? = null)
 @Serializable data object SavedRoute
 @Serializable data class GuideRoute(val anchor: String? = null)
+
+/**
+ * Where a breakdown piece leads (pieceHref in entry.ts): a word to its word page, a suffix or prefix
+ * to its entry, a grammar label to the guide. Null for unknown words. [info]: lemma parts of speech.
+ */
+fun pieceRoute(piece: Piece, info: List<LemmaInfo>?, from: String?): Any? = when (piece.kind) {
+    PieceKind.WORD -> piece.lemmaId?.let { id ->
+        val pos = info?.getOrNull(id)?.pos
+        val word = if (piece.tag != null && piece.tag != 0) piece.text else (piece.base ?: piece.text)
+        if (pos == null) null else EntryRoute(word, pos, id, from?.takeIf { it.lowercase() != word.lowercase() })
+    }
+    PieceKind.SUFFIX, PieceKind.PREFIX -> piece.entry?.let { e ->
+        EntryRoute(e, if (e.startsWith("-")) "suffix" else if (e.endsWith("-")) "prefix" else "adv")
+    }
+    PieceKind.GRAMMAR -> piece.entry?.let { EntryRoute(it, "suffix") } ?: piece.label?.let { GuideRoute(it) }
+    PieceKind.UNKNOWN -> null
+}
 @Serializable data object AboutRoute
 
 private class Tab(val label: String, val icon: Int, val route: Any, val type: KClass<*>)
@@ -73,6 +96,13 @@ fun App(app: SzokertApp) {
     val savedCount by app.saved.list.collectAsStateWithLifecycle()
     val searchList = rememberLazyListState()
     val back by nav.currentBackStackEntryAsState()
+    // Parts of speech by lemma id, for linking breakdown pieces to word pages.
+    val lemmaInfo by produceState<List<LemmaInfo>?>(null, dataState.installed?.source) {
+        value = dataState.installed?.source?.let { s -> withContext(Dispatchers.IO) { runCatching { s.lemmaInfo() }.getOrNull() } }
+    }
+    fun openPiece(piece: Piece, from: String?) {
+        pieceRoute(piece, lemmaInfo, from)?.let { nav.navigate(it) }
+    }
 
     // The download notification needs permission on Android 13+; the download runs either way.
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { app.data.download() }
@@ -139,6 +169,7 @@ fun App(app: SzokertApp) {
                                 nav.navigate(EntryRoute(r.lemma.w, r.lemma.pos, r.lemmaId, from?.takeIf { it.lowercase() != r.lemma.w.lowercase() }))
                             },
                             onOpenPartial = { p -> nav.navigate(EntryRoute(p.word, p.pos, p.lemmaId)) },
+                            onPiece = ::openPiece,
                             onUpdate = startDownload,
                         )
                     }
@@ -154,6 +185,7 @@ fun App(app: SzokertApp) {
                             onBack = { nav.popBackStack() },
                             onWord = ::lookUp,
                             onGuide = { anchor -> nav.navigate(GuideRoute(anchor)) },
+                            onPiece = ::openPiece,
                         )
                     }
                 }

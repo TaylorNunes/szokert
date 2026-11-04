@@ -1,27 +1,23 @@
-import { getLemma, getTags, lookupEnglish, lookupFolded, lookupPrefix, lookupWords } from './data';
+import { getLemma, getLemmaInfo, getTags, lookupEnglish, lookupFolded, lookupPrefix, lookupWords } from './data';
 import { deinflect, normalizeEnglish, textWordKeys } from './english';
 import { fold, hasAccents } from './fold';
 import { frequencyBonus } from './frequency';
+import { Analyser, SUFFIXES, analysisTags, ruleSteps, suffixByEntry, wordPieces, type Analysis, type MorphSource, type Piece } from './morph';
+import { parseNumber, type NumberCard } from './numbers';
 import { renderEnglish } from './render';
-import { candidates, type Step } from './stemmer';
-import { describe, isBaseForm, type Part } from './tags';
+import { CASES, describe, isBaseForm } from './tags';
 import type { FormRow, HeadRow, Lemma, WordRow } from './types';
 
-export interface Analysis {
-  /** The form as found in the dictionary. */
-  form: string;
-  parts: Part[];
-  /** What the form means in English, e.g. "I saw you"; absent when it can't be worked out. */
-  english?: string;
-}
+export type { Analysis, Piece } from './morph';
 
 export interface Result {
   lemmaId: number;
   lemma: Lemma;
+  /** How the searched form breaks down into this entry plus endings (one per way it can). */
   analyses: Analysis[];
   /** Matched with the accents exactly as typed. */
   exact: boolean;
-  /** Found through the suffix stripper (or English de-inflection) rather than directly. */
+  /** Found by the word analyser (or English de-inflection) rather than directly. */
   guessed: boolean;
   /** For English lookups: index of the sense whose gloss matched. */
   sense?: number;
@@ -35,50 +31,121 @@ export interface SearchResponse {
 }
 
 const MAX_RESULTS = 12;
-const MAX_STEM_CANDIDATES = 80;
 const TOKEN_RE = /[\p{L}]+(?:-[\p{L}]+)*/gu;
 
 interface Hit {
   row: FormRow;
-  steps: Step[];
+  /** Set when the word analyser found the form (not a dictionary form as typed). */
+  analysis?: Analysis;
 }
 
 export function cleanQuery(q: string): string {
   return q.normalize('NFC').trim().replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '').replace(/\s+/g, ' ');
 }
 
-async function hitsFor(word: string, accentsTyped: boolean, steps: Step[] = []): Promise<Hit[]> {
+async function hitsFor(word: string, accentsTyped: boolean): Promise<Hit[]> {
   const lower = word.toLowerCase();
   const rows = await lookupFolded(fold(word));
   const exact = rows.filter((r) => r[0].toLowerCase() === lower);
   const chosen = accentsTyped && exact.length ? exact : rows;
-  return chosen.map((row) => ({ row, steps }));
+  return chosen.map((row) => ({ row }));
 }
 
-async function stemmedHits(word: string, accentsTyped: boolean): Promise<Hit[]> {
-  let bestLevel = Infinity;
-  const hits: Hit[] = [];
-  for (const c of candidates(word).slice(0, MAX_STEM_CANDIDATES)) {
-    if (c.steps.length > bestLevel) break;
-    const found = await hitsFor(c.stem, accentsTyped, c.steps);
-    if (found.length) {
-      hits.push(...found);
-      bestLevel = c.steps.length;
-    }
+/** The word analyser's view of the dictionary; null for data without lemmainfo.json. */
+export async function morphSource(): Promise<MorphSource | null> {
+  const [info, tags] = await Promise.all([getLemmaInfo(), getTags()]);
+  if (!info) return null;
+  return { tags, info: (id) => info[id], forms: lookupFolded };
+}
+
+/** A fresh analyser (it caches lookups for one search), or null without lemma info. */
+export async function newAnalyser(): Promise<Analyser | null> {
+  const src = await morphSource().catch(() => null);
+  return src ? new Analyser(src) : null;
+}
+
+const CASE_TAGS = new Set(CASES.map(([t]) => t).filter((t) => t !== 'nominative'));
+/** Tags a table form's pieces must account for (person, case, mood…); the rest are labels. */
+const INFLECTION_TAGS = new Set([
+  ...CASE_TAGS, 'possessive', 'possessed-single', 'possessed-many', 'first-person', 'second-person', 'third-person',
+  'plural', 'indicative', 'conditional', 'subjunctive', 'past', 'definite', 'infinitive', 'comparative', 'object-second-person',
+]);
+
+/** Does a rule split of a table form say what its tags say (órám: óra + -m "my" for first-person possessive)? */
+function splitAgrees(a: Analysis, tags: string[]): boolean {
+  const suffixes = a.pieces.filter((p) => p.kind === 'suffix');
+  if (!suffixes.length || a.pieces.some((p) => p.kind === 'prefix' || p.kind === 'unknown')) return false;
+  if (suffixes.some((p) => !p.tags?.length)) return false; // a derivation: not this entry's own inflection
+  const pieceTags = new Set(suffixes.flatMap((p) => p.tags!));
+  const own = new Set(tags);
+  for (const t of pieceTags) if (!own.has(t) && t !== 'singular' && t !== 'present' && t !== 'indefinite') return false;
+  for (const t of tags) if (INFLECTION_TAGS.has(t) && !pieceTags.has(t)) return false;
+  return true;
+}
+
+/**
+ * The pieces of a dictionary form of an entry: órám → óra + -m "my", láttam → lát + -tam. Forms the
+ * rules can't split (lova = ló + his/her) stay one piece followed by their grammar labels.
+ */
+export async function formAnalysis(analyser: Analyser | null, form: string, lemma: Lemma, lemmaId: number, tagIdx: number, tagSets: string[][]): Promise<Analysis | null> {
+  const tags = tagSets[tagIdx] ?? [];
+  const word: Piece = { kind: 'word', text: form, lemmaId, tag: tagIdx };
+  // A case label links to its suffix (inessive → -ban).
+  const grammar = (parts: { label: string; hint?: string }[]): Piece[] =>
+    parts.map((p) => {
+      const entry = SUFFIXES.find((s) => s.slot === 5 && s.label === p.label)?.entry;
+      return { kind: 'grammar', text: p.label, label: p.label, hint: p.hint, ...(entry ? { entry } : {}) };
+    });
+  if (isBaseForm(tags)) {
+    // The dictionary form itself: only usage labels (rare, dialectal…), which have no hint.
+    const labels = describe(tags).filter((p) => !p.hint);
+    if (!labels.length && form === lemma.w) return null;
+    return { pieces: [{ ...word, tag: 0 }, ...grammar(labels)], score: 0, source: 'tables' };
   }
-  return hits;
+  const english = renderEnglish(lemma, tags, form) ?? undefined;
+  const split = analyser ? (await analyser.analyse(form, { lemmaId, maxWords: 1, strictAccents: true })).find((a) => splitAgrees(a, tags)) : undefined;
+  const pieces = split ? split.pieces : [word, ...grammar(describe(tags))];
+  return { pieces, score: 0, source: 'tables', ...(english ? { english } : {}) };
 }
 
-export async function search(raw: string): Promise<SearchResponse> {
+/** The table-form word of an analysis split into pieces too (bizonytalanságaink → bizonytalanság + -aink). */
+async function expandTableForm(analyser: Analyser, a: Analysis, tagSets: string[][]): Promise<Analysis> {
+  const i = a.pieces.findIndex((p) => p.kind === 'word' && p.tag);
+  if (i < 0) return a;
+  const w = a.pieces[i];
+  const lemma = await getLemma(w.lemmaId!);
+  if (!lemma) return a;
+  const inner = await formAnalysis(analyser, w.text, lemma, w.lemmaId!, w.tag!, tagSets);
+  if (!inner || inner.pieces.some((p) => p.kind === 'grammar')) return a;
+  return { ...a, pieces: [...a.pieces.slice(0, i), ...inner.pieces, ...a.pieces.slice(i + 1)] };
+}
+
+/** English for an analysis of one entry: its tags plus the suffixes' ("in my house"). */
+function analysisEnglish(a: Analysis, lemma: Lemma, tagSets: string[][]): string | undefined {
+  if (a.pieces.some((p) => p.kind === 'prefix' || (p.kind === 'suffix' && !p.tags?.length))) return undefined;
+  const w = wordPieces(a)[0];
+  return renderEnglish(lemma, analysisTags(a, tagSets), w.text) ?? undefined;
+}
+
+export async function search(raw: string, analyser?: Analyser | null): Promise<SearchResponse> {
   const query = cleanQuery(raw);
   const tokens = query.includes(' ') ? [...new Set(query.match(TOKEN_RE) ?? [])] : [];
   if (!query) return { query, results: [], tokens };
+  const az = analyser === undefined ? await newAnalyser() : analyser;
 
   const accentsTyped = hasAccents(query);
   let hits = await hitsFor(query, accentsTyped);
   let guessed = false;
-  if (!hits.length && !tokens.length) {
-    hits = await stemmedHits(query, accentsTyped);
+  if (!hits.length && !tokens.length && az) {
+    // Not a dictionary form: entries the word analyser explains it with (one word plus endings).
+    const single = (await az.analyse(query)).filter((a) => wordPieces(a).length === 1 && !a.pieces.some((p) => p.kind === 'unknown'));
+    const fewest = Math.min(...single.map(ruleSteps));
+    hits = single
+      .filter((a) => ruleSteps(a) === fewest)
+      .map((a) => {
+        const w = wordPieces(a)[0];
+        return { row: [w.text, w.lemmaId!, w.tag ?? 0] as FormRow, analysis: a };
+      });
     guessed = hits.length > 0;
   }
 
@@ -89,11 +156,12 @@ export async function search(raw: string): Promise<SearchResponse> {
   const byLemma = new Map<number, { hits: Hit[]; exact: boolean; head: boolean; steps: number }>();
   for (const h of hits) {
     const [form, lemmaId, tagIdx] = h.row;
-    const g = byLemma.get(lemmaId) ?? { hits: [], exact: false, head: false, steps: h.steps.length };
+    const steps = h.analysis ? ruleSteps(h.analysis) : 0;
+    const g = byLemma.get(lemmaId) ?? { hits: [], exact: false, head: false, steps };
     g.hits.push(h);
-    if (form.toLowerCase() === lower) g.exact = true;
-    if (tagIdx === 0) g.head = true;
-    g.steps = Math.min(g.steps, h.steps.length);
+    if (!h.analysis && form.toLowerCase() === lower) g.exact = true;
+    if (!h.analysis && tagIdx === 0) g.head = true;
+    g.steps = Math.min(g.steps, steps);
     byLemma.set(lemmaId, g);
   }
   const preRanked = [...byLemma.entries()]
@@ -107,20 +175,21 @@ export async function search(raw: string): Promise<SearchResponse> {
       if (!lemma) return;
       const analyses: Analysis[] = [];
       const seen = new Set<string>();
-      for (const { row, steps } of g.hits) {
+      for (const { row, analysis } of g.hits) {
         const [form, , tagIdx] = row;
-        const tags = tagSets[tagIdx] ?? [];
-        const prefix = steps.filter((s) => s.prefix).map((s) => s.part);
-        const suffix = steps.filter((s) => !s.prefix).map((s) => s.part);
-        // For the dictionary form itself keep only usage labels (rare, dialectal…), which have no hint.
-        const own = isBaseForm(tags) ? describe(tags).filter((p) => !p.hint) : describe(tags);
-        const parts = [...prefix, ...own, ...suffix];
-        if (!parts.length && form === lemma.w) continue;
-        const key = form + '|' + parts.map((p) => p.label).join('+');
+        let a: Analysis | null;
+        if (analysis) {
+          a = az ? await expandTableForm(az, analysis, tagSets) : analysis;
+          const english = analysisEnglish(analysis, lemma, tagSets);
+          if (english) a = { ...a, english };
+        } else {
+          a = await formAnalysis(az, form, lemma, lemmaId, tagIdx, tagSets);
+        }
+        if (!a) continue;
+        const key = a.pieces.map((p) => `${p.kind}:${p.text}:${p.label ?? ''}`).join('+');
         if (seen.has(key)) continue;
         seen.add(key);
-        const english = renderEnglish(lemma, tags, form, steps);
-        analyses.push(english ? { form, parts, english } : { form, parts });
+        analyses.push(a);
       }
       let score = 0;
       if (g.exact) score += 100;
@@ -137,6 +206,131 @@ export async function search(raw: string): Promise<SearchResponse> {
   results.sort((a, b) => b.score - a.score || a.lemmaId - b.lemmaId);
 
   return { query, results: results.slice(0, MAX_RESULTS), tokens };
+}
+
+// ----------------------------------------------------------------------------- word parts
+
+/** How sure a split of a word that has its own entry must be to show (see scripts/morph_eval.test.ts). */
+export const CONFIDENT_SCORE = -12;
+/**
+ * Compounds of a word with its own entry are mostly in Wiktionary already: a guessed one must also be
+ * nearly as likely as the dictionary word itself (láttalak is lát + -talak, not látta + lak).
+ */
+const CONFIDENT_COMPOUND = -11;
+const COMPOUND_VS_ENTRY = 6.5;
+const MAX_PARTS = 10;
+const MAX_EXPAND_DEPTH = 4;
+
+/** Is an analysis about how the word is built (compound, derivation, prefix), not just its endings? */
+function buildsWord(a: Analysis): boolean {
+  if (wordPieces(a).length > 1) return true;
+  return a.pieces.some((p) => p.kind === 'prefix' || p.kind === 'unknown' || (p.kind === 'suffix' && p.slot === 2 && !p.tags?.includes('comparative')));
+}
+
+/** Pieces for Wiktionary's parts of an entry, when they spell the word: bizonytalanság = bizonytalan + -ság. */
+function partsPieces(word: string, c: [string, number][]): Piece[] | null {
+  const bare = c.map(([w]) => w.replace(/^-|-$/g, ''));
+  if (fold(bare.join('')) !== fold(word)) return null;
+  return c.map(([w, id], i) => {
+    if (w.startsWith('-')) {
+      const s = suffixByEntry(w);
+      return { kind: 'suffix', text: bare[i], label: s?.label ?? w, hint: s?.hint, entry: w, slot: s?.slot ?? 2, tags: [] };
+    }
+    if (w.endsWith('-')) return { kind: 'prefix', text: bare[i], label: w, entry: w };
+    return id >= 0 ? { kind: 'word', text: w, lemmaId: id, tag: 0 } : { kind: 'unknown', text: w };
+  });
+}
+
+/** Replace word pieces with the parts Wiktionary lists for them, recursively; returns the expanded words. */
+async function expandWiktionary(pieces: Piece[], trail: string[], depth = 0): Promise<Piece[]> {
+  if (depth >= MAX_EXPAND_DEPTH) return pieces;
+  const out: Piece[] = [];
+  for (const p of pieces) {
+    if (p.kind !== 'word' || p.tag) {
+      out.push(p);
+      continue;
+    }
+    const lemma = await getLemma(p.lemmaId!).catch(() => undefined);
+    const parts = lemma?.c ? partsPieces(p.text, lemma.c) : null;
+    if (!parts) {
+      out.push(p);
+      continue;
+    }
+    trail.push(p.text);
+    out.push(...(await expandWiktionary(parts, trail, depth + 1)));
+  }
+  return out;
+}
+
+export interface Found {
+  lemmaId: number;
+  lemma: Lemma;
+  /** The query is this entry's own dictionary form (not reached by the analyser). */
+  direct: boolean;
+  /** …with the accents as typed (hat is not hát). */
+  exact?: boolean;
+  /** How the query breaks down into this entry, from its result card. */
+  analysis?: Analysis;
+}
+
+/**
+ * The Parts section: the ways the word is built from smaller words and affixes, best first.
+ * For a word with its own entry, only Wiktionary's parts and confident splits; otherwise every analysis.
+ */
+export async function partsFor(query: string, analyser: Analyser, found: Found[]): Promise<Analysis[]> {
+  const q = cleanQuery(query);
+  if (!q || q.includes(' ') || parseNumber(q)) return [];
+  const hasEntry = found.some((f) => f.direct);
+  const tagSets = await getTags();
+  const out: Analysis[] = [];
+
+  // Wiktionary's parts for the entry itself (kerékpár = kerék + pár), with the query's own endings.
+  for (const f of found.filter((x) => x.direct && x.exact && x.lemma.c)) {
+    const base: Analysis = f.analysis ?? { pieces: [{ kind: 'word', text: f.lemma.w, lemmaId: f.lemmaId, tag: 0 }], score: 0, source: 'tables' };
+    const pieces = base.pieces.map((p) => (p.kind === 'word' && p.lemmaId === f.lemmaId ? { ...p, tag: 0, text: f.lemma.w } : p)).filter((p) => p.kind !== 'grammar');
+    const trail: string[] = [];
+    const expanded = await expandWiktionary(pieces, trail);
+    if (trail.length) out.push({ pieces: expanded, score: 0, source: 'wiktionary', trail });
+  }
+
+  let analyses = (await analyser.analyse(q, { strictAccents: hasEntry })).filter(buildsWord);
+  if (hasEntry) {
+    const own = new Set(found.filter((f) => f.direct).map((f) => f.lemmaId));
+    const ownWords = new Set(found.filter((f) => f.direct).map((f) => fold(f.lemma.w)));
+    const info = await getLemmaInfo();
+    const entryScore = Math.max(...found.filter((f) => f.direct).map((f) => -Math.log10(f.lemma.fr || 200_000)));
+    analyses = analyses.filter((a) => {
+      const words = wordPieces(a);
+      if (words.length > 1 && (a.score < CONFIDENT_COMPOUND || a.score < entryScore - COMPOUND_VS_ENTRY)) return false;
+      if (a.score < CONFIDENT_SCORE) return false;
+      if (words.some((p) => [...p.text].length <= 2 || info?.[p.lemmaId!]?.pos === 'name')) return false;
+      // One of the word's own entries plus endings: its result card shows that already (láttam = lát + -t + -am,
+      // megláttam = meg- + lát + …, meglát being the entry).
+      if (words.length !== 1) return true;
+      const stem = fold(a.pieces.slice(0, a.pieces.indexOf(words[0]) + 1).map((p) => p.base ?? p.text).join(''));
+      return !own.has(words[0].lemmaId!) && !ownWords.has(stem);
+    });
+  }
+  for (let i = 0; i < analyses.length; i++) {
+    let a = await expandTableForm(analyser, analyses[i], tagSets);
+    // Follow Wiktionary's parts for the best few (each needs its words' entries loaded).
+    if (i < 3) {
+      const trail: string[] = [];
+      const pieces = await expandWiktionary(a.pieces, trail);
+      if (trail.length) a = { ...a, pieces, trail, source: 'wiktionary' };
+    }
+    out.push(a);
+  }
+
+  const seen = new Set<string>();
+  return out
+    .filter((a) => {
+      const key = a.pieces.map((p) => `${p.kind}:${fold(p.text)}`).join('+');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_PARTS);
 }
 
 // ----------------------------------------------------------------------------- English → Hungarian
@@ -244,6 +438,45 @@ export interface CombinedResponse {
   tokens: string[];
   /** Other headwords starting or ending with the query, most common first. */
   partial: PartialMatch[];
+  /** The query as a number (1160, ezerszázhatvan), shown first. */
+  number: NumberResult | null;
+  /** How the word is built (compounds, derivations), best first. */
+  parts: Analysis[];
+  /** Show the parts before the Hungarian section (it is empty or only has guesses). */
+  partsFirst: boolean;
+}
+
+export interface NumberResult {
+  card: NumberCard;
+  /** How the ending after the number breaks down (hatvan + -ban), when there is one. */
+  ending?: Analysis;
+  /** What the number with its ending means: "in 1160", "1160 times". */
+  english?: string;
+}
+
+/** The number card, with its ending explained; null when the ending isn't a Hungarian ending. */
+async function numberResult(card: NumberCard, analyser: Analyser | null): Promise<NumberResult | null> {
+  if (!card.ending) return { card };
+  let ending: Analysis | undefined;
+  for (const word of card.lastWords) {
+    const r = await search(word + card.ending, analyser);
+    ending = r.results.flatMap((x) => x.analyses).find((a) => a.pieces.some((p) => p.kind === 'suffix'));
+    if (ending) break;
+  }
+  if (!ending) return null;
+  const last = ending.pieces.filter((p) => p.kind === 'suffix').at(-1)!;
+  const n = card.ordinal ? `the ${card.digits}${ordinalSuffix(card.value)}` : card.digits;
+  const hint = (last.hint ?? '').split(/[,;(]/)[0].trim();
+  let english: string | undefined;
+  if (last.slot === 5 && last.label === 'accusative') english = `${n} (object)`;
+  else if (last.slot === 5 && hint) english = `${hint} ${n}`;
+  else if (last.label === '-szor') english = `${n} times`;
+  return { card, ending, ...(english ? { english } : {}) };
+}
+
+function ordinalSuffix(n: number): string {
+  if (n % 100 >= 11 && n % 100 <= 13) return 'th';
+  return ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
 }
 
 function glossMentions(lemma: Lemma, term: string): boolean {
@@ -262,11 +495,11 @@ function glossMentions(lemma: Lemma, term: string): boolean {
 export function rankSections(hu: SearchResponse, en: EnglishResponse | null, definitions: DefinitionMatch[] = []): Section[] {
   const huGuessed = hu.results.length > 0 && hu.results[0].guessed;
   const huExact = hu.results.some((r) => r.exact && !r.guessed);
-  // A Hungarian stemmer guess is noise when the word is English ("houses").
+  // A Hungarian analyser guess is noise when the word is English ("houses").
   const keepHu = !(huGuessed && en?.results.length);
   // A Hungarian word glossed with the same English word is a loan ("house" = house music): English first.
   const loan = huExact && !!en?.strong && glossMentions(hu.results[0].lemma, normalizeEnglish(hu.query));
-  // Exact Hungarian 3; accent-folded only (car → cár) 1.5, below an exact English term; stemmer guess 1.
+  // Exact Hungarian 3; accent-folded only (car → cár) 1.5, below an exact English term; analyser guess 1.
   const huScore = !keepHu || !hu.results.length ? 0 : huExact && !loan ? 3 : huGuessed ? 1 : 1.5;
   const huSection: Section = { lang: 'hu', term: hu.query, results: keepHu ? hu.results : [], definitions: [] };
   const shown = new Set([...huSection.results, ...(en?.results ?? [])].map((r) => r.lemmaId));
@@ -283,9 +516,13 @@ export function rankSections(hu: SearchResponse, en: EnglishResponse | null, def
  * Accented letters mean Hungarian, so English is only tried for unaccented queries.
  */
 export async function searchBoth(raw: string): Promise<CombinedResponse> {
-  const english = !hasAccents(cleanQuery(raw));
+  const query = cleanQuery(raw);
+  const card = parseNumber(raw);
+  const analyser = await newAnalyser();
+  // Digits are a number, not a word in either language.
+  const english = !hasAccents(query) && !card?.fromDigits;
   const [hu, en, definitions, partial] = await Promise.all([
-    search(raw),
+    card?.fromDigits ? Promise.resolve({ query, results: [], tokens: [] }) : search(raw, analyser),
     english ? searchEnglish(raw) : Promise.resolve(null),
     // An extra, like partial matches: a missing shard (offline) must not hide the main results.
     english ? searchDefinitions(raw).catch(() => []) : Promise.resolve([]),
@@ -293,7 +530,18 @@ export async function searchBoth(raw: string): Promise<CombinedResponse> {
   ]);
   const sections = rankSections(hu, en, definitions);
   const shown = new Set(sections.flatMap((sec) => sec.results.map((r) => r.lemmaId)));
-  return { query: hu.query, sections, tokens: hu.tokens, partial: rankPartial(hu.query, ...partial, shown) };
+  // Extras: a failure (offline, missing shard) must not hide the main results.
+  const number = card ? await numberResult(card, analyser).catch(() => null) : null;
+  let parts: Analysis[] = [];
+  if (!card && analyser) {
+    const found = hu.results.map((r) => ({ lemmaId: r.lemmaId, lemma: r.lemma, direct: !r.guessed, exact: r.exact, analysis: r.analyses[0] }));
+    parts = await partsFor(query, analyser, found).catch(() => []);
+    // An English word (children) isn't an unknown word with a Hungarian ending (childr + -en).
+    if (sections[0]?.lang === 'en') parts = parts.filter((a) => a.source === 'wiktionary');
+  }
+  const huSection = sections.find((sec) => sec.lang === 'hu');
+  const partsFirst = !huSection || !!huSection.results[0]?.guessed;
+  return { query: hu.query, sections, tokens: hu.tokens, partial: rankPartial(hu.query, ...partial, shown), number, parts, partsFirst };
 }
 
 // ----------------------------------------------------------------------------- partial matches

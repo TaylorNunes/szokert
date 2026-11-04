@@ -114,6 +114,10 @@ def compare(db: sqlite3.Connection, root: Path, manifest: dict, schema: int) -> 
             expect(f'lemma {lid}', got, rec)
             expect(f'lemma {lid} columns', (w, pos, fr), (rec['w'], rec['pos'], rec.get('fr')))
     expect('lemma count', db.execute('SELECT count(*) FROM lemmas').fetchone()[0], count)
+
+    info = json.loads((root / 'lemmainfo.json').read_text(encoding='utf-8'))
+    want = [[lid, info['pos'][p], rank, flags] for lid, (p, rank, flags) in enumerate(info['rows'])]
+    expect('info', [list(r) for r in db.execute('SELECT id, pos, rank, flags FROM info ORDER BY id')], want)
     return problems
 
 
