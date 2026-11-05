@@ -73,6 +73,8 @@
 <style>
   .sections {
     display: grid;
+    /* minmax(0, …) keeps a wide table inside the card so its .scroll box scrolls instead. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     margin-top: 8px;
   }
@@ -112,7 +114,7 @@
   th,
   td {
     text-align: left;
-    padding: 5px 8px;
+    padding: 5px 6px;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }
@@ -125,8 +127,11 @@
     font-weight: 500;
     white-space: nowrap;
   }
+  /* The English hint may wrap ("he, she, it / formal you"), so the form columns fit on a phone. */
   tbody th small {
     display: block;
+    white-space: normal;
+    max-width: 7.5em;
     color: var(--faint);
     font-weight: 400;
     font-size: 0.75rem;
