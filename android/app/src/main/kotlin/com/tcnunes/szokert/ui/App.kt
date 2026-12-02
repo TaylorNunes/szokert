@@ -4,9 +4,9 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -149,14 +149,16 @@ fun App(app: SzokertApp) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            // A quick fade-in over the plain background; the default slow cross-fade overlaps two screens' text.
+            // Fade through the plain background: the old screen is gone before the new one appears, so two
+            // screens' text never overlap. (ExitTransition.None would keep the old one fully visible until
+            // the new one finished fading in.)
             NavHost(
                 nav,
                 startDestination = SearchRoute,
-                enterTransition = { fadeIn(tween(180)) },
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { fadeIn(tween(180)) },
-                popExitTransition = { ExitTransition.None },
+                enterTransition = { FADE_IN },
+                exitTransition = { FADE_OUT },
+                popEnterTransition = { FADE_IN },
+                popExitTransition = { FADE_OUT },
             ) {
                 composable<SearchRoute> {
                     val installed = dataState.installed
@@ -202,6 +204,9 @@ fun App(app: SzokertApp) {
         }
     }
 }
+
+private val FADE_OUT = fadeOut(tween(90))
+private val FADE_IN = fadeIn(tween(120, delayMillis = 90))
 
 /** Switch tabs, keeping each tab's own history and state. */
 private fun NavHostController.goToTab(route: Any) {

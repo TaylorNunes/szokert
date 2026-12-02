@@ -12,8 +12,8 @@ android {
         applicationId = "com.tcnunes.szokert"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     // No signing here: fdroid-publish on sycamore signs the release APK with a key this project never sees.
