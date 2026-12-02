@@ -16,6 +16,7 @@ android {
         versionName = "0.1.0"
     }
 
+    // No signing here: fdroid-publish on sycamore signs the release APK with a key this project never sees.
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -32,6 +33,9 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Don't put Google's encrypted dependency list in the APK.
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
 
     lint {
         // targetSdk moves to 37 once the app has been tested on an Android 17 device.

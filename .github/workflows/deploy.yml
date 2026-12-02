@@ -98,14 +98,21 @@ jobs:
           name: android-data
           path: .
 
-      - name: Test and build the debug APK
-        run: ./gradlew check assembleDebug
+      - name: Test and build the APKs
+        run: ./gradlew check assembleDebug assembleRelease
 
       # Signed with CI's own debug key, which changes per run: for testing, not for keeping.
       - uses: actions/upload-artifact@v7
         with:
           name: szokert-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Unsigned: for `sudo fdroid-publish` on sycamore, which signs it and adds it to the private F-Droid repo.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: szokert-release-unsigned-apk
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 30
 
   # Cloudflare Worker serving dist/ as static assets (wrangler.jsonc).
   deploy:
