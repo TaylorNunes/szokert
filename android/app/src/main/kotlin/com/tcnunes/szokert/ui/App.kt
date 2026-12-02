@@ -151,7 +151,8 @@ fun App(app: SzokertApp) {
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             // Fade through the plain background: the old screen is gone before the new one appears, so two
             // screens' text never overlap. (ExitTransition.None would keep the old one fully visible until
-            // the new one finished fading in.)
+            // the new one finished fading in.) The back gesture has its own pair, which by default shrinks the
+            // old screen without fading it, so it gets the same fade-through, following the finger.
             NavHost(
                 nav,
                 startDestination = SearchRoute,
@@ -159,6 +160,8 @@ fun App(app: SzokertApp) {
                 exitTransition = { FADE_OUT },
                 popEnterTransition = { FADE_IN },
                 popExitTransition = { FADE_OUT },
+                predictivePopEnterTransition = { FADE_IN },
+                predictivePopExitTransition = { FADE_OUT },
             ) {
                 composable<SearchRoute> {
                     val installed = dataState.installed
